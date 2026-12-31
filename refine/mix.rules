@@ -1,0 +1,50 @@
+// Envelope variation is independent of the four interior warp intervals.
+function generate(c,seed=1){
+ let V=[],F=[],r=randomStream(Math.imul(seed,seed*2+1)^c*7919),x=[],is=(...l)=>l.includes(c)
+ let g=()=>2.45*(r()-r()),a=g(),b=g(),d=g()
+ let f=is(21)?.08:is(14,16,31,35,54)?.126:is(11,26,39,40,43,46)?.16:is(2,5,7,8,12,13,24,25,30,32,38,48,53)?.403:.307
+ if(is(9,10,14,28,1,18,41,51,34)){
+  d=a+(is(9,10,14,28)?0:g()*.15/f)
+  b*=is(9,10,28,41,51,34)?1.35:1
+ }
+ if(is(17,19,22,26,43,50)){a*=c==26?2.1:2.05;b*=.55;d*=.5}
+ if(is(29,44))d*=2.4
+ if(is(45,52)){d*=1.5;b=d+.65*b;a*=1.4}
+ if(is(20,39,46))b*=1.6
+ for(let [n,t] of [[4,a],[4,b],[2,d]])while(n--)x.push(3.5*(t*f+(r()-.5)*min(.72,f*2.4)))
+ function scale(i,f){
+  for(let j=4*i;j<min(10,4*i+4);j++)x[j]+=3.5*log(f)
+ }
+ if(is(9,10,14,28)){
+  x[8]=x[2]=x[1];x[9]=x[3]=x[0]
+ }
+ if(is(17,50)){scale(0,.63);scale(2,1.1)}
+
+ if(c==3)scale(1,1.12)
+ if(c==46)scale(1,.69)
+ if(c==45||c==52){scale(1,c==45?.64:.53);scale(2,c==45?.64:.52)}
+ if(c==33){scale(0,.54);scale(2,1.18)}
+ if(c==24||c==32)scale(2,1.8)
+ if(c==11||c==53)scale(1,c==11?.81:.66)
+ if(c==51)scale(2,.8)
+ if(c==16)scale(2,.9)
+ if(c==41)scale(1,1.28)
+ if(c==36||c==40)scale(1,.77)
+ if(c==37)scale(1,.9)
+ if(c==22)scale(0,1.18)
+ if(c==23)scale(0,1.31)
+ if(c==31)scale(1,1.13)
+ if(c==26)scale(0,.75)
+ if(c==18)scale(0,1.1)
+ if(c==47)scale(1,.82)
+ if(c==29)scale(0,1.19)
+ if(c==34)scale(0,1.19)
+
+ let pieces=recipe(c,is(3,18,30,41,49)&&r()<.22?2:r()<.29)
+ if(c==3&&r()<.72)pieces.length=1
+ if(c==6&&r()<.5)pieces.pop()
+ if(c==6)scale(0,.94)
+ if(c==30)scale(2,.86)
+ if(c==18&&pieces.length==5&&pieces[4][0]==0&&pieces[4][2]==6&&r()<.5)pieces.pop()
+ if(c==16)scale(1,.86)
+ if(c==22&&r()<.38)pieces.length=2

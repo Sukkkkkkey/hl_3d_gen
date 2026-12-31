@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini3D · 部件结构实验</title>
+<style>
+:root{--ink:#123448;--line:#ccd6d6;--paper:#f6f6f1;--light:#fffefa;--red:#ca4429}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1380px;padding:30px 4vw 24px;color:var(--ink);background:var(--paper);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.bar,.group,article>div,footer,.pair,.meta{display:flex;align-items:center;gap:9px}
+header,.bar,article>div,footer,.meta{justify-content:space-between}
+header,.bar,footer,.group{flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-1px;margin:0}
+h1 b{color:var(--red)} h2{font-size:18px;margin:0}
+small,footer,.meta{font-size:12px;color:#52707a}
+code{font:13px ui-monospace,Consolas,monospace}
+.label{border-radius:20px;background:#dce9e9;color:#2e6376;padding:4px 10px;font-weight:600}
+header{margin-bottom:18px}
+.bar{border-block:1px solid var(--line);padding:14px 0}
+button,select,input,a{font:inherit;font-weight:500;color:var(--ink);border-radius:8px;border:1px solid #bfcfce;background:var(--light);padding:7px 11px;cursor:pointer}
+input{width:92px;font-variant-numeric:tabular-nums;cursor:text}
+button:hover,a:hover,select:hover{border-color:var(--red);color:var(--red)}
+button.hot{background:var(--red);color:white;border-color:transparent}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+article{min-width:0}article>div{margin:0 3px 10px;min-height:28px}
+article.won h2{color:var(--red)}
+article.won .label{background:#f8e2d8;color:#ab3a22}
+figure{margin:0 0 10px;position:relative;background:var(--light);border:1px solid #dae2df;border-radius:14px;overflow:hidden}
+figure.after{background:#e9efef;border-color:#c9d8d9}
+canvas{display:block;width:100%;max-height:46vh;object-fit:contain;aspect-ratio:1;cursor:grab;touch-action:none;filter:drop-shadow(0 10px 7px #19394f1c)}
+canvas:active{cursor:grabbing}
+figcaption{padding:10px 12px 0;display:flex;justify-content:space-between;align-items:center}
+a{text-decoration:none;font-size:12px;padding:2px 7px;background:transparent}
+.meta{padding:0 12px 10px;flex-wrap:wrap}
+.meta strong{color:var(--ink)}
+footer{padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:940px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}canvas{max-height:none}}
+@media(max-width:580px){#grid{display:block}article{margin-bottom:20px}article>div{grid-column:1/-1;margin:5px}body{padding:18px 12px}h1{font-size:22px}.bar{gap:10px}.group{gap:5px}figcaption{font-size:12px}.meta{font-size:11px}input{width:74px}}
+</style>
+<header><h1>Mini3D <b>/</b> 部件结构实验</h1><small>ShapeNetCore v2　·　55 类　·　同种子，同视角　·　四版对照</small></header>
+<div class="bar">
+<div class="group"><label for="classSel">类别</label><select id="classSel"></select><button id="forward">下一类</button></div>
+<div class="group"><label for="seed">种子</label><input id="seed" type="number" step="1" value="399"><button id="sample" class="hot">换一组</button></div>
+<div class="group"><button id="orbit">自动旋转</button><button id="reset">复位视角</button></div>
+</div>
+<main id="grid"></main>
+<footer><span>拖动任一模型可同步旋转，双击复位。OBJ 可导出当前样本。</span><span>分数为 55 类测试集平均 MMD²，越低越好。字节含类别和导出代码。</span></footer>
+<script>
+const {sin,cos,min,max}=Math
+function paint(g,N,[V,F],a,b){
+let I=g.createImageData(N,N),Z=new Float32Array(N*N).fill(-1e6),d=N*.45/max(...V.map(p=>Math.hypot(...p)))
+let P=V.map(([x,y,z])=>{
+let r=x*sin(a)+z*cos(a)
+return [N/2+d*(x*cos(a)-z*sin(a)),N/2+d*(r*sin(b)-y*cos(b)),d*(y*sin(b)+r*cos(b))]
+})
+for(let [i,j,k]of F){
+let [x,y,z]=P[i],[u,v,w]=P[j],[l,m,n]=P[k]
+u-=x;v-=y;w-=z;l-=x;m-=y;n-=z
+let D=u*m-v*l
+if(D>=0)continue
+let A=(w*m-v*n)/D,B=(u*n-w*l)/D,H=(.55*A+.8*B+.52)/Math.hypot(A,B,1)*.48+.51
+for(let Y=max(0,y+min(0,v,m)|0);Y<=min(N-1,y+max(0,v,m));Y++)
+for(let X=max(0,x+min(0,u,l)|0);X<=min(N-1,x+max(0,u,l));X++){
+let p=X-x,q=Y-y,U=(p*m-q*l)/D,W=(u*q-v*p)/D,t=Y*N+X,h=z+p*A+q*B
+if(U>=0&&W>=0&&U+W<=1&&h>Z[t]){
+Z[t]=h
+I.data.set([15+H*160,38+H*184,64+H*181,255],4*t)
+}
+}
+}
+g.putImageData(I,0,0)
+}
+
+const classes='Airplane Bin Bag Basket Bathtub Bed Bench Birdhouse Bookshelf Bottle Bowl Bus Cabinet Camera Can Cap Car Cellphone Chair Clock Keyboard Dishwasher Display Headphones Faucet Files Guitar Helmet Jar Knife Lamp Laptop Speaker Mailbox Microphone Microwave Motorbike Mug Piano Pillow Pistol PlantPot Printer Remote Rifle Rocket Skateboard Sofa Stove Table Telephone Tower Train Boat Washer'.split(' ');
+
+function obj([V,F]){
+  return V.map(p=>'v '+p.join(' ')).concat(F.map(p=>'f '+p.map(i=>i+1).join(' '))).join('\n')+'\n'
+}
+
+const programs=[
+["B2",false,[[0,8808,0.09503920421455846,(()=>{
+function _G(c,s){
+let j=(s&7)*2+c*16,V=[],F=[],R=()=>((s=Math.imul(s^s>>>16,1540483477)+137|0)>>>0)/4294967296
+R();R()
+let G=(x,y,z,w,h,d,n,r,a,b)=>{
+let m=V.length
+for(let k=0;k<r.length;k+=2){
+for(let i=0;i<n;i++){
+let t=(i+.5)*(2*Math.PI)/n,u=r[k+1]/2/Math.cos(Math.PI/n),p=Math.cos(t)*u,q=Math.sin(t)*u,l=r[k]
+V.push([x+(a==1?w*l:a? w*q:w*p)+b*l,y+(a==1?h*q:a?h*p:h*l),z+(a==1?d*p:a?d*l:d*q)])
+}
+for(let i=m;i<m+n;i++){
+let j=m+(i-m+1)%n
+if(k<r.length-2)F.push([i,i+n,j],[j,i+n,j+n])
+if(i>m&&i<m+n-1){if(!k)F.push([m,i,j]);if(k==r.length-2)F.push([m,j,i])}
+}
+m+=n
+}
+},A=(x,y,z,w,h,d,n=4,r=1,a=0,b=0)=>G(x,y,z,w,h,d,n,[-.5,1,.5,r],a,b),
+E=(p,n=12,x=0,w=1,d=1)=>G(x,0,0,w,1,d,n,p,0,0),D=(x,y,z,w,h,d=w,r=1)=>A(x,y,z,w,h,d,12,r),
+B=(w=100,h=100,d=100,n)=>A(0,0,0,w,h,d,n),
+P=f=>{f(1);f(-1)},L=(y,h,w=9,x=42,z=42)=>P(i=>P(j=>A(i*x,y,j*z,w,h,w))),
+W=(x,y,w,h,d,z=0)=>P(i=>A(x,y,i*z,w,h,d,12,1,2)),
+H=(x,y,w,h,d,r=1)=>A(x,y,0,w,h,d,12,r,1),
+J=(y,w,h,r)=>D(0,y,0,w,h,w,r),
+I=(y,h,w=100,d=100)=>A(0,y,0,w,h,d),
+U=R(),v=R(),o=U<.45,N=o?4:12,t=2*R()-1,q=2*R()-1,K=(z,y=0)=>z+t*y
+switch(c){
+case 0:
+let h=K(38,15),u=K(-16,8)
+G(0,u,0,1,h/100,1,12,[-50,5,-20,15,32,15,46,11,50,3],1,0)
+P(i=>{A(3+8*q,u-2,i*27,i>0?34:12,i>0?8:48/17,46,4,i>0?6/17:17/6,2,(-17+9*q)*i)
+A(-37,u+4,i*11,15,5,22)})
+A(-41,u+17,0,19,K(44,12),4,4,.3,0,-11)
+if(v<.68)P(i=>A(6,u-10,18*i,21,15,7,12,1,1))
+if(o)A(3,u-16,0,6,26,3)
+break
+case 2: E([-50,82,-40,100,K(9,18),94,K(16,18),72],N);if(o)A(-41,-11,0,23,37,60,8);P(i=>A(0,21,i*22,15,59,6));I(48,5,15,48);break
+case 3:case 1:case 4:case 10:case 41:
+let l=c==10?16:c==4||c==3?v<.42?4:8:c==41?12:N,a=(c==10?39:80)+q*15
+if(c==3&&U<.29){
+E([-50,72,11,100,11,91,-43,67],l)
+P(i=>A(0,28,i*46,8,41,7));I(48,6,8,94)
+}else if(c==1&&v<.4)B(100,100,100,N)
+else if(c==10&&v<.33)E([-50,67,-21,73,50,100,50,91,-18,66,-40,65],16)
+else if(c==10)E([-50,a,-39,60,0,89,50,100,50,94,2,83,-31,56,-42,a-4],16)
+else E([-50,a,-26,a*.52+48,50,100,50,91,-22,a*.52+39,-42,a-4],l)
+break
+case 5:I(K(-11,11),K(46,-16));if(v<.73)A(-46,0,0,8,100,100)
+P(i=>A(-25,K(15,3),i*23,30,11,40,8));L(-33,34);break
+case 6:case 18:
+let f=c==6&&v<.25?41:K(-4,13)
+I(f,K(11,5))
+if(c==18&&U<.26){J(-48,81,5);J((f-50)/2,16,f+50)}else L((f-52)/2,f+49,c==6?9:K(10,5),37,39)
+if(f<40)A(-39,(f+50)/2,0,K(12,6),50-f,K(86,13),4,1,0,-9+8*q)
+if(c==18&&v<.38)P(i=>A(0,f+11,i*45,81,24,9))
+break
+case 7:A(-7,-7,0,75,86,80,N);A(-7,33,0,94,36,100,N,.14);H(39,-16,22,8,8);if(v<.5)A(0,-42,0,100,8,96);break
+case 8:P(i=>A(0,0,48*i,100,100,4))
+for(let i=-48;i<50;i+=24)I(i,4)
+if(o)A(-48,0,0,4,100,100);break
+case 9:case 28:
+if(c==9)E([-50,83,-46,100,K(5,21),100,K(22,13),40+19*q,50,40+19*q])
+else E([-50,56,-36,87,K(4,16),100,34,63+18*q,50,70+17*q])
+break
+case 11:case 52:A(0,6,0,100,88,97);P(i=>W(i*34,K(-38,6),11,24,21,39));if(c==52)I(-30,11,96,92);break
+case 13:A(K(-18,9),-6,0,K(64,18),88,100,v<.2?8:4);H(K(28,9),-5,K(45,-18),72+16*q,55+22*q);if(o)A(-22,39,6,33,18,33);break
+case 14:E([-50,89,-45,100,43,100,48,91,50,93],16);break
+case 15:let z=v<.18?-1:1;E([-47,94,9,92,36,68,49,38,40,32,31,61,5,86,-47,87],16,K(16,9)*z,.75,1);A(-21*z,K(-37,8),0,K(51,18),7,74,12);break
+case 16:E([-40,86,-31,100,-5,99,6,90],4);A(K(-5,6),K(21,6),0,K(60,14),K(40,12),85,4,.71+q*.14,0,-5)
+P(i=>W(i*K(32,3),-32,16,36,19,41));I(-23,10,89,87);P(i=>A(9,1,i*51,5,7,8));break
+case 19:if(o)H(0,0,100,100,100);else B();break
+case 20:I(-16,65);I(26,46,87,95);break
+case 22:A(K(9,9),10,0,K(44,19),80,100,4,1,0,q*14);if(v<.77){I(-25,42,26,12);I(-47,6,100,50)};break
+case 23:P(i=>{A(0,6,35*i,K(27,10),65,7,4,1,0,18*q);A(9*q,36,i*29,20,12,23);A(0,K(-24,14),i*33,100,51+17*q,K(34,9),12,1,2)})
+A(9*q,40,0,20,8,81);break
+case 24:D(-29,-46,0,35,8,K(44,17));D(-34,-4,0,K(24,9),92,25);H(4,K(30,10),77,13,19);D(40,K(21,10),0,17,24+17*q,19)
+if(o){P(i=>D(-27,-31,i*40,20,27,19));A(-28,-44,0,18,6,87)};break
+case 26:E([-50,51,-42,100,-28,93,-22,75,-12,80,K(-1,5),50],12,0,.86);I(23,58,38,10);I(44,12,53,13);A(32,-28,0,19,23,44,8);break
+case 27:E([K(-24,14),84,-6,100,19,92,39,70,50,39,43,32,35,60,14,87,-6,92,K(-24,14),76]);if(o)A(-21,-32,0,49,39,79,8);if(v<.65)H(37,K(-1,9),28,19,48);break
+case 29:I(-32,36,71,100);A(0,12,0,100,63,35,4,.77);A(0,45,0,77,10,27,4,.1,0,-33);break
+case 30:case 34:if(c==34&&o)E([-50,32,6,50,13,88,35,100,50,51]);else{J(-46,K(81,19),10);J(-4,K(16,8),84);J(29,K(77,-23),41+21*q,c==34?1:.53)};break
+case 31:I(-47,6);A(K(-56,13),1,0,6,98,100,4,1,0,K(-26,26));break
+case 33:A(0,K(22,16),0,100,K(56,-32),100,v<.5?4:8);I(K(-26,16),K(48,32),K(36,-22),K(31,-19));break
+case 36:P(i=>W(K(34,3)*i,-20,K(31,-4),61-8*t,31+12*q));A(-4,-4,0,K(46,12),58,60,8)
+A(-14,22,0,62,17,55);A(24,10,0,7,74,21,4,1,0,-21);H(5,12,30,32,44);I(-20,13,55,43);A(14,46,0,5,6,100);A(-20,6,0,K(32,8),31,63,8);break
+case 37:E([-50,K(88,11),50,100,50,89,-44,K(77,11)],16,K(-12,4),K(.75,.08));P(i=>A(K(31,5),i*(25+9*q),0,K(37,-7),8,9));A(46,0,0,7,53+18*q,10);break
+case 38:A(-21,K(13,12),0,57,K(72,-24),100);A(22,K(7,12),0,55,14,97);L(K(-21,6),K(58,12),7);A(20,K(15,12),0,43,6,92);break
+case 39:E([-50,57,-38,85,0,100,38,85,50,57],o?4:8);break
+case 40:I(K(32,4),K(36,-8),100,72+21*q);A(-29,-13,0,K(23,4),75,100,4,1,0,12);A(-7,5,0,27,5,16);A(5,11,0,4,15,15);H(-1,22,50,29,72);break
+case 42:I(K(-19,9),K(62,18));A(K(-9,9),K(30,9),0,K(69,20),K(40,-18),88);break
+case 44:A(-18,8,0,64,37,65);H(30,18,40,17,38);A(-8,-27,0,K(12,5),46,78);if(o){H(-3,39,33,20,100);A(-3,27,0,12,9,34)};break
+case 45:H(-9,0,81,K(68,21),K(68,21));H(41,0,18,K(68,21),K(68,21),.1);H(-44,0,12,81,81,.8);P(i=>A(-35,0,i*37,23,13,31,4,.82,2));break
+case 46:I(4,15,83,100);P(i=>{W(i*32,-28,7,43,14,34);A(i*42,K(17,7),0,16,K(25,14),89,4,1,0,11*i);A(i*32,-16,0,6,32,67)});break
+case 47:I(-22,K(47,11));A(-35,17,0,K(30,8),66,99);P(i=>A(6,q*14,i*43,89,49,14));break
+case 49:I(45,10,100,100,U<.2?12:4);if(v<.18){J(-3,14,92);J(-47,62,6)}else L(-5,90,6+10*v,U<.2?31:41,U<.2?31:41)
+break
+case 51:A(0,-10,0,92,80,92,N,K(.71,.24));A(0,39,0,85,22,85,N,.2);A(0,-44,0,100,12,100,N);break
+case 53:A(0,-21,0,86,58,52,4,1.32,0,8);A(-8,16,0,K(45,19),26,68);if(v<.4)I(72,116,3,5);else A(-11,39,0,23,19,33);break
+case 12:case 25:
+B()
+for(let i=-34;i<=35;i+=34)A(53,i,0,7,5,34)
+break
+case 17:case 50:case 43:
+B();if(v<.43)A(51,5,0,5,62,76);else H(51,-36,6,8,16)
+if(c==43)for(let i=-37;i<39;i+=13)A(55,i,0,12,4,48)
+break
+case 21:case 35:case 54:
+B()
+if(c==54){H(52,-5,8,65,68);A(50,36,0,6,13,95)}
+else if(c==21)A(53,31,0,9,6,64);else A(53,0,34,10,71,5)
+break
+case 48:
+B();if(o)A(-45,50,0,10,33,100)
+P(i=>P(j=>D(i*24,52,j*24,34,6)))
+break
+case 32:B();P(i=>H(50,i*23,8,42,65));break
+default:B()
+}
+let m=0,C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+for(let i=0;i<3;i++){
+let a=V.map(p=>p[i]),l=Math.min(...a),h=Math.max(...a),b=(i+2-(X/2500|0))%3,d=(b==2?50:1+(b?X%50:(X/50|0)%50))*(.947+R()*.106)
+m=Math.max(m,d)
+V.forEach(p=>p[i]=(p[i]-(h+l)/2)*d/(h-l))
+}
+return [V.map(p=>p.map(x=>x/m)),F]
+}
+
+function generate(c,s){let [v,f]=_G(c,s),m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'03`0<o0\\0k<o\\\\0?`008<o07c0`30<<3<<0<`0l0040>0g0_`o`01<`o<o0>mo01`00k0?020>0\\lo``0?0c`o`<07o_4o0Ol0<P1<l?`4030>'.charCodeAt(c*2+i)-48,n=0
+for(let j=0;j<3;j++){
+let k=i=>g(i)>>2*j&3,h=m.max(...v.map(p=>p[j])),a=[1,.87,1.15,m.exp(.37*r())][k(0)],b=[0,-.22,.22,.55*r()][k(1)]
+n=m.max(n,a*h)
+for(let p of v){let x=p[j];p[j]=a*(x+b*(h-m.abs(x))*(j==2?x/h:1))}
+}
+return [v.map(p=>p.map(x=>x/n/2)),f]}
+
+return generate})()]]],
+["Pool",false,[[1,8156,0.0842820638960058,(()=>{
+function loft(s){
+let V=[],F=[],D=s=>[...s].map(q=>'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'.indexOf(q)),P='0___.0LE_n__L.0i9xW_sx_i.xDlgRv0v0_Uzqj_I.0rP__x.0P6qK_ehns_N.uEgnSu0u0_S_nuuS_7.0_7_n____unu7u.0rG_bwsi_PvKocXtGw0m.0g___u7Z.0__6.0_b-sk_PvLpfYw0w.0uC_s__y.0uv____yvy4p.0_iq_3.0H__.0LEgg____uZuEZ7E.0KDrW_or_K.0_Eggnn_u__7.0oFu___vIp5m.0_n_uS_S.0__X.0t6_q__6.07E_u___.0u7_S_gLnL_L.0v2_y_zz_z.0ug_hx_-.0_Sv_b.0BFyr_zd_9.0KZWets__W.0SZ_n___.0Z__.0_7un_u7_7.0me__B.0SE_g_un_u.0__q.0XEmZx___xct8U.0X6_v__X.0__M.uEZn7u0_S_guun_E.0m__.0XGvW_ly_X.0__g.0un__7.0q3_Y_jQ_Q.0qA_ux_j.0LJ_q_yk_D.0n7_u__u.0a8sW_ts_a.0S7ug____uZu7n7L.0x___u4r.0xD_o__o.0gIk___vKg6f.0u7_u__u.0__D.0ZE_g_nS_Z.0_7uu___.07S_u___.0v2_g_nj_j.0WA_Sxalno_W.0LEug_un_L.0_Z__S.0q3_P_dD_D.0Q9xm__Q'.split('.'),d=D(s),m=Math
+for(let k=0;k<d.length;){
+let [e,j,...b]=d.slice(k,k+10),a=e%3,n=e/3&1?12:4,H=D(P[j]),z=e>=24,f=i=>i%3
+k+=z?10:8
+for(let X of e/6&2?[1,-1]:[1])for(let Z of e/6&1?[1,-1]:[1]){
+for(let q=0;q<H.length;q+=2){
+let h=H[q]/63-.5,r=H[q+1]/126/m.cos(m.PI/n),o=V.length
+for(let i=0;i<n;i++){
+let t=2*m.PI*(i+.5)*X*Z/n,p=[]
+for(let l=0;l<3;l++){
+let u=f(a+l)
+p[u]=(b[u]+b[u+3])/2+(b[u+3]-b[u])*(l?r*(l==1?m.cos(t):m.sin(t)):h)+(z&&l?2*h*(b[5+l]-31):0)-31.5
+}
+p[0]*=X;p[2]*=Z;V.push(p)
+let A=o+i,B=o+(i+1)%n
+if(q)F.push([A-n,B-n,B],[A-n,B,A])
+if(i>1&&(!q||q+2==H.length))F.push(q?[o,A-1,A]:[o,A,A-1])
+}
+}
+}
+}
+for(let j=0;j<3;j++){
+let x=V.map(p=>p[j]),a=m.min(...x),b=m.max(...x)
+for(let p of V)p[j]=(p[j]-a)/(b-a)-.5
+}
+return [V,F]
+}
+function scale(c,s){
+let m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'03`0<o0\\0k<o\\\\0?`008<o07c0`30<<3<<0<`0l0040>0g0_`o`01<`o<o0>mo01`00k0?020>0\\lo``0?0c`o`<07o_4o0Ol0<P1<l?`4030>'.charCodeAt(c*2+i)-48,j=(s&7)*2+c*16
+let C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+let a=[],b=[]
+for(let i=0;i<3;i++){
+let k=y=>g(y)>>2*i&3,l=(i+2-(X/2500|0))%3
+a[i]=[1,.87,1.15,m.exp(.37*r()*1.0)][k(0)]*(l==2?50:1+(l?X%50:(X/50|0)%50))
+b[i]=[0,-.22,.22,.55*r()*1.0][k(1)]
+}
+for(let i=0;i<3;i++)a[i]*=1+.053*r()
+return [a,b,(r()+1)/2]
+}
+function generate(c,s){
+let [a,b,u]=scale(c,s),L='3S14T_YYQFND0ZJWaV703PKATW90T0KbJOQsNDVZJ_QVPc1MV9_WVS.3S02S_YZQFKD0ZIWbV704OKASW90T0KbHOQsKDVZI_PVPc2KVA_WVS.3k0PR_UaQcNLYiT_QV103SWDXjQFNL0iTTaV103SIDXWPc0NUC_XVS90TBfgPj10W0VZOW|40000___.4D000___.4J000___.17000___.49303yyy400v0___|12000_c_70SXCZ_F10SxCZzp.4j000_d_70RQha_l10RyGa_l.1j200_m_400DDEao70SQhb_l10SyGb_l|1D000___.4J000___.1J000___.P7400x__VZ|1D000___.17000___.19000___.49000___|100A2_Rz100024_zJ03327K7100i0_v_70u53yr7425S6Kav.100A1_R-101024_zJ03238K710x20-e_425S6Lav|100v0___J02017-5.103T0_a_P03k08__VS706P6ByA70602AV770u02yV7.100P0_W_J0q0rwSxP03T5B_wVS.100T0_Z_J04048W8P03W09__VT709Z3sp9|10207qmu30mGR_Ja1A0i0t__30pOPsdc.40606psv4A0f0v__30oJT_OY.10606psv1A0f0v__30oJT_OY10221_7-|70002__410121-4-101G0-I_103U1yX-101j2-lz102x1zz-.7000y___10000_3_100F0_I_100U0_X_100j0_m_100y0___100003__|4i000___.4O000___.4K000___|4G000___.4q000___.4G000___.4n000___|N0703HUD1C0B0___.N0703HQD1C040___.100A1__-N0n0ouE_.10011__-704Z0wn2N0C01LDB|70021xz310202v3z102U0vX_100y1x_-101514w-10v23yzy10wFP_Ic10wjP_mc.10000x__10x9L_Cg10xUL_Xg10xpL_sg|1r000gv_10DpMU_f3Qc4L_ov.10000Wv_30RBL_lg107pPS_k.40000f__30Z18__t|4r000___|43000l__40d28_4t40l2Fz5m.4BB00___40007S5u.S6200j__VX40T20x6_4lX00_3_|B0700ISAB0l00wSA14291_c-1R0N3n_y.1C083_hyPLAd7f_uVTN0j0otSy103H7yPu70aawdg_.4l0B2_jz1g1Y3q_y100C8_HtH0600NOAH060qNO_|0C000___.1r000y__10v9M_Gf|103T0_a_P03k08__VS706P6ByA70602AV770u02yV7.107I0_b_P02c0G__VT70AM6FuA709G0zo910701_L-.100P0_W_40606v3v40Q0QbTbP03T5B_wVS.P04N0-W_VUV0A04ER8VTV0u04yR8VTP05R0B__VQV0CU3qh9VU.100O0_V_70202ARA70r02yRAP03R0A__VU70AU3sg9|10000___.30000___|10000_g_105a2D_z10Gc0Oz_10Qa1Z_-10bc1ky-10mb2v-z.10000_g_104X2x_z|10000x__10wnB_rq|10TG0i__10P1ScSZ4000J_4i.10YD0j__10P0ScSZ4000J_4i.P0100-__VW.P0ZC0n__VR1000D_3o10L2PgMc|52000_ME70OG1dn5V0Ok8d-CcV5200n_M_10OxEd_n.52000_PL70OG6do9V0OjBd_EbV5200g_P_10NxFe_m.52000_ML70OE5do9V0OjBd-EbV5200g_M_10OxFd_m.V0NGpexuVW70Qshc-vB000g_Z_10Qw6c_v|4000EL_n304VN_ge40sML_dg506P0FX_.4010EO5n4000OJ-d309rPx-c40qfP__cA084pLM_10824J6x.4000IN5j4010OG_d308oPxxc40qeP_ucA064pKM_10624I6x|10000x__10x9L_Cg10xUL_Xg10xpL_sg|45000_O_10JORgya10HvPh_c.4x000_W_10IRSj_Z10CsRp-a40m6I-Lj.S1100xH_VXS14B3-TyVXP0NHSqwZVbP0QvMz_fVW|43031u_-42Z84_PxB0A00aY7.43000___B0C33eV9.480M0___40307YOu.Sy200___VPS0cV6-ivVU.Sd000v__VPS0bA6yNvVU|4H000___.4w000___.4m000___.4t000___|42100jP_PE8OJ__iVd.42800jV_PE0UQt_bVN.10900pN_1Z0JKyxhPA7vNr_eVL.PN10DzeoVX40Tc0l__|40909s7s40S3SZ-Z4L0n0___.40000_6_40O3Odrd4LAWAr_r.S0U3PXscVT40I0Jh6iSg1X0___VW|10I00_4_P0A10D__VL.10D00_4_P0810B__VN.10B00_4_P0610A__VP.P05208__VT10000_4_|10000z__30wXB_xq30w4B_Uq.10000y__30vDD_oo|10R0Oahd300X0_z_10Znwe--10avwo_-.400D0___10F0HmGk.400e0___10O0Pdgc.P04E0w__VRV0B02ITAVSV0r02yTAVS|40000_6_40P3Pcuc409b9s_s.4T000___|10000z__10wjJ_mi.10000w__10v9p_ss|H000NKVe4HD9Gjfl4HSUAkir404aHVgk109ENVIeP0lCRp_aVR10gs0kv_.H0j0K_bhH0j0K_bh40CADklo103eEgpnP0iEPn-cVO30PTIinj10EEInMj10dx0g__407PCUjp|4D000j__10wFT_mY10bDS_IZ10bjS_oZ.49000i__10adT-iY10aJT-OY10xKS_hZ.4o000k__10cgT_lY10cGT_LY10xIS_jZ.4o000o__10gmT_rY10gAT_FY10wCS-pZ|10060a__10SQ1_Z-J0u0uyVy10VY3wcy.106O0-T_V0904CR8VWV0s04wR8VW10000N__106S3_ly70ET3sg9|4f000___.1f000___.1m000___|S2200Gl_VY303Y1ax-30IiD__o10DQPTWc10RROUed.100h9__sP0500Ll_VZ10JXQaab10XYRaha30Fa9lts.P01f9-_sVWP0800Lk_Vc10GRPXYcP0XUPZjcVW10Ha9hhs|4D000___.4J000___.S9200___VT.49000_h_40U0UXzXG16oJV_i|10700od_P04E77_uVR10g5B_9q.10100wq_100Z3q_y10t9A_Er.10000_V_105U4d_x.P0300hd_VT10U7D_AoP04V99_sVR105a6agv.P0200qw_VX10iAD_Fo10At6n_v|10000v__30u6QxBb10u7G_9l10uFG_Il10uNG_Ql10uWG_Yl10ueG_gl10umG_ol|S2Q00Wi_VX30KZ3qqy30adB_mq10WPPgTc10ePOgcd300L9Nls30NrFe_m.100PBenq30ccK_nh10O07TTu30Jo0e__10QkLXqg.100X5e_w30cnG__l10N00Uc_.P01c9-_sVWP0A00Nn_VXP03V9PvsVWP0QE0Zm_VW|3M0EF_nm1060UB_X106U0BX_.3h055_ww1030T9_Y103T09Y_|0b3e0yn_N0B02GeBH0CI5Fewb01k85_tVU.108d0tp_N0m0nqavb0pj3y_yVYD0mFApfr|105I0_d_P02a0F__VT70AK5EvA708I0zo910902xLz.10000_R_102I0H__7072s_a_.10000_U_100J0I__707Cs_i_.10290_V_70C04GK970n04rK9P02K0Q__VT10HP6ydN10HQNyce10HQeybv705K3yn9|10000z__10wjB_mqA07w7P-RA0aw7t-R.10000yp_10vNJ_SiA09oARqSA0XoApqS103o09__|100w0___J03027v7.400w0___J03028v7.100v0___J0k0kuvu.100v0___J0t0tyvy.400u0___40T4TYxY40G0Gl7l|0C000___.1r000y__10v9M_Gf|40719u6s4c003_ly4H7S0u__.1Z303yoy1s5n5w_w10000_8_.SW700x__Vc.SI100z__VT|N0502GMB1p030_t_10553wFy10mhNs_e.N0703HQD1p040___10457xIu.10011_v-704W0wj2104p9x_sN0701GCB|0X000_W_10CPAdkr10UhSX_Z.Pe000zb_VX10GY0Xp_10HpGU_l.SV000xI_VZP09GDkToVYP0eIVg_WVf|10000y__30tPB_nq'.split('|')[c].split('.'),[V,F]=loft(L[u*L.length|0])
+return [V.map(p=>p.map((x,j)=>a[j]/Math.max(...a)*(x+b[j]*(.5-Math.abs(x))*(j==2?2*x:1)))),F]
+}
+
+return generate})()]]],
+["Parts",false,[[2,8637,0.07847313194563897,(()=>{
+function loft(s){
+let V=[],F=[],D=s=>[...s].map(q=>'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'.indexOf(q)),P='0___.0LE_n__L.0i9xW_sx_i.xDlgRv0v0_Uzqj_I.0rP__x.0P6qK_ehns_N.uEgnSu0u0_S_nuuS_7.0_7_n____unu7u.0rG_bwsi_PvKocXtGw0m.0g___u7Z.0__6.0_b-sk_PvLpfYw0w.0uC_s__y.0uv____yvy4p.0_iq_3.0H__.0LEgg____uZuEZ7E.0KDrW_or_K.0_Eggnn_u__7.0oFu___vIp5m.0_n_uS_S.0__X.0t6_q__6.07E_u___.0u7_S_gLnL_L.0v2_y_zz_z.0ug_hx_-.0_Sv_b.0BFyr_zd_9.0KZWets__W.0SZ_n___.0Z__.0_7un_u7_7.0me__B.0SE_g_un_u.0__q.0XEmZx___xct8U.0X6_v__X.0__M.uEZn7u0_S_guun_E.0m__.0XGvW_ly_X.0__g.0un__7.0q3_Y_jQ_Q.0qA_ux_j.0LJ_q_yk_D.0n7_u__u.0a8sW_ts_a.0S7ug____uZu7n7L.0x___u4r.0xD_o__o.0gIk___vKg6f.0u7_u__u.0__D.0ZE_g_nS_Z.0_7uu___.07S_u___.0v2_g_nj_j.0WA_Sxalno_W.0LEug_un_L.0_Z__S.0q3_P_dD_D.0Q9xm__Q'.split('.'),d=D(s),m=Math
+for(let k=0;k<d.length;){
+let [e,j,...b]=d.slice(k,k+10),a=e%3,n=e/3&1?12:4,H=D(P[j]),z=e>=24,f=i=>i%3
+k+=z?10:8
+for(let X of e/6&2?[1,-1]:[1])for(let Z of e/6&1?[1,-1]:[1]){
+for(let q=0;q<H.length;q+=2){
+let h=H[q]/63-.5,r=H[q+1]/126/m.cos(m.PI/n),o=V.length
+for(let i=0;i<n;i++){
+let t=2*m.PI*(i+.5)*X*Z/n,p=[]
+for(let l=0;l<3;l++){
+let u=f(a+l)
+p[u]=(b[u]+b[u+3])/2+(b[u+3]-b[u])*(l?r*(l==1?m.cos(t):m.sin(t)):h)+(z&&l?2*h*(b[5+l]-31):0)-31.5
+}
+p[0]*=X;p[2]*=Z;V.push(p)
+let A=o+i,B=o+(i+1)%n
+if(q)F.push([A-n,B-n,B],[A-n,B,A])
+if(i>1&&(!q||q+2==H.length))F.push(q?[o,A-1,A]:[o,A,A-1])
+}
+}
+}
+}
+for(let j=0;j<3;j++){
+let x=V.map(p=>p[j]),a=m.min(...x),b=m.max(...x)
+for(let p of V)p[j]=(p[j]-a)/(b-a)-.5
+}
+return [V,F]
+}
+function scale(c,s){
+let m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'03`0<o0\\0k<o\\\\0?`008<o07c0`30<<3<<0<`0l0040>0g0_`o`01<`o<o0>mo01`00k0?020>0\\lo``0?0c`o`<07o_4o0Ol0<P1<l?`4030>'.charCodeAt(c*2+i)-48,j=(s&7)*2+c*16
+let C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+let a=[],b=[]
+for(let i=0;i<3;i++){
+let k=y=>g(y)>>2*i&3,l=(i+2-(X/2500|0))%3
+a[i]=[1,.87,1.15,m.exp(.37*r()*1.0)][k(0)]*(l==2?50:1+(l?X%50:(X/50|0)%50))
+b[i]=[0,-.22,.22,.55*r()*1.0][k(1)]
+}
+for(let i=0;i<3;i++)a[i]*=1+.053*r()
+return [a,b,(r()+1)/2]
+}
+function generate(c,s){
+let [a,b,u]=scale(c,s),L='3S14T_YYQFND0ZJWaV703PKATW90T0KbJOQsNDVZJ_QVPc2MV9_WVS.3S14T_YYQFND0ZJWaV90T0KbJOQsNDVZJ_QVPc0NUC_XVS.3k0HR_NaQcMDYhM_PV103MWDRjQFMD0hMTbV103MIDRWPc0OUC_XVS90T0fgHj3k0RR_Va|4D000___.17000___.47000___.4j000___.4J202zyz400v0___|1j200_m_70SSCZ_F10SvDZyo.1j200_c_70SSCZ_F.4j000_d_A0RQha_l10RyGa_l|1D000___.4J000___.1J000___.17000___.10000___|1D000___.17000___.19000___.49000___|100A2_Rz100024_zJ03327K7100i0_o_70u53yr7425S6Kav400o0_v_.100B0_d_100005__J0t0tzLz.10060_D_J0303AKAP03K09y_VS109X6Sgv10r90x__400K0_X_400D0_K_|100N0_V_P03a28_zVS706P5BrA70502AU670t02xU6.103U0_b_P03i28_zVS706Q6BwB70603AY770u03yY7709Z3sp9.103T0_a_P03k08__VS706P6ByA70u02yV7.403T0_a_P03k08__VS706P6ByA7Z602AV770u02yV7.100v0___JP2017-5|40606pRv4A0f0v__30oJT_OY106R6psv.10207qOu30mGR_Ja1A0i0t__30pOPsdc40606psv.10606psv100f0v__30oJT_OY10221_7-.10207qOu30mGR_Ja1A0i0t__30pOPsdc402O7qau102a7qmu|7000y___10000_3_100F0_I_100U0_X_100j0_m_100y0___100003__.A0002__410121-4-101G0-I_103U1yX-401j2-lz102x1zz-|4i000___.4O000___.4K000___.4L000___|4G000___.4q000___.4G000___.4n000___|100A1__-N0n0ouE_.1w081__-N0n0ouF_.N0804IQD10050___.N0804IQD1C040___|10000y__10vfJ_li.70021xz310202v3z102U0vX_100y1x_-101514w-10v23yzy10wFP_Ic.14000x__10x9L_Cg10xUL_Xg10xpL_sg|10000Wv_30RBL_lg107pPS_k.10000c__30X8G_vl.40000f__30Z18__t.1r000gv_10DpMU_f.1r020ct_3Qc4L_ov107pPS_k|4P000___.4u000___.4b000___.4j000___|43000l__40d28_4t40l2Fz5m.4BB00___40007S5u.43000l__40d28_4t10l2Fz5m40V47_8u.4BG00___40W37_7u4lZ00_3_.43000l__40d28_4t40l2Fz5m10V47_8u|B0700ISAB0l00wSA14291_c-1R0N3n_y.B0700ISA80l00wSA14291_c-1R0N3n_y.4C083_hyPLAd7f_uVTN0j0otSy103H7yPu70aawdg_.1C073_dyPg9a7l_uVTN0k0ovPy103F7yMu70aXwdc_100C8_Gt|0h000___.0l000___.10000z__|103T0_a_P03k08__VS706P6ByA70602AV770u02yV7.107I0_b_P02c0G__VT70AM6FuA709G0zo910701_L-.100P0_W_40606v3v40Q0QbTbP03T5B_wVS.100O0_V_70202ARA70r02yRAP03R0A__VU.4Q0O0_V_70202ARA70r02yRAP03R0A__VU70AU3sg9|30000y__.0b000y__10vWV_oW|1t000_g_104X2x_z.10000_g_105a2D_z10Gc0Oz_10bc1ky-10mb2v-z|1C000y__10wkA_pr.1b000x__10wnB_rq.10000x__1TvkB_oq|P0100-__VW.40YD0j__10P0ScSZ1000G_4l.10YD0j__40N3SeTZ1000G_4l.40TG0i__10P1ScSZ4000J_4i|52000_PL70OG6do9V0OjBd_EbV5200g_P_10NxFe_m20Tk8YmC20TkpYmt|10006K_v305fMzof40sWK_nh506F0EL_.4010EO5n4100OJ-d309rPx-c40qfP__cA084pLM_10824J6x503C0CJ_.4010EO5n4i00OJ-d309rPx-c40qdP_vcA084pLM_10824J6x|10000x__10xpL_sg.10000y__10vCJ_Ii|S1100xH_VXS14B3-TyVXP0NHSqwZVbP0QvMz_fVW.45000_Q_P0FFSlxZVU10CsRp-a40m6I-Lj.45000_P_15QORqya|480M0___40307YOu.43060___B0B02ec8.Sy200w__VP30kCG_Sl.Sd000v__VPB0B02ec8.43031u_-42Z84_Px|4m000___.4Y000___.4X000___.4c000___|PN40KzdhVRPE0UQt_bVN.10900pN_PE8OJ__iVd.P040KzdhVRS0Ne0g__VU.10800jV_PE0UQt_bVN|40000_6_40O3Odrd4LAWAr_r.S0M3PetcVWSg1X0___VW.4031Ay6r4gP1Qcsb4L0i0___|P05208__VT10000_4_.10C00_4_S0820B__VN.1iE00_4_P0810B__VN00A2TF4Y|10000y__|P04E0w__VRV0B02ITAVSV0r02yTAVS.10P0Ocjd300a0W-_10Znve-z10avvn_z00Wa0_-_.300a0_-_10Znve-z10avvn_z.4i0e0___40O0Pdgc|4T000___.40000_6_40P3Pcuc4H9b9s_s.40P3Pcpc4H2T2z_z.4T000___4090Bs6qS0S1JZsiVh|10000z__10vSJ_Zi.1C000w__10v9p_ss.1Q000z__10wjJ_mi.10000w__40v9p_ss.10000z__40wjJ_mi|H000MKVf4HEDFibm30PUIioj404ZHWfk10ADNUIeP0lBRp_aVR10gu0kx_.H0j0M_bfH0j0K_bh40CADklo103eEgpnP0iEPn-cVO30PTIinj10EEInMj10dx0g__407PCUjp|4o000o__10gmT_rY10gAT_FY10wCS-pZ.4o000k__10xFT_mY10ciS_nZ.4o000k__40cgT_lY10cGT_LY.49000i__10diT_nY10dET_JY10xGS_lZ|106O0-T_V0s04wR8VW10000N__106S3_ly70ET3sg9.10400l__10SQ1_Z-J0u0uyVy10VY3wcy.10060aY_10SQ1_Z-J0u0uyVy10VY3wcy400Y0am_100m0a__|4f000___.1f000___.1m000___.1X000___|30IhB_yqP0500Ll_VZ10JXQaab10XYRaha30Fa9lts.100h5__wP0500Ll_VZ10JXQaab10XYRaha3QFa9lts10DQPTWc.S2200Hk_VZ100e9__s30HfB__q10DROTWd10QROThd|4D000___.1D000___40U0UXzX.49000___S1MoJg_iVX|P0300hd_VT10U7D_AoP04V99_sVR105a6agv.40100nn_P0400lw_VR10f6A_Cr.10000_c_10200pp_10f6A_Cr|10000vW_30u6QxBb10u7G_9l10uNG_Ql10uWG_Yl10ueG_gl10umG_ol400W0v__.1r000y__10v2J_8i10vBJ_Hi10vKJ_Qi10vkJ_qi10vtJ_zi|400X5e_w30cnG__l10N00Uc_.100PBenq00ccK_nh10N07UTu30Jo0e__10QkLXqg.30NX1mp-30cnG__l10N00Uc_10QkLXqg.100PBenq30ccK_nh10O07TTu30Jo0e__|300BGpql1060UB_X106U0BX_.3h0HH_kk103T09Y_.3h055_ww1030T9_Y.0M0EF_nm4060UB_X106U0BX_|3b3e0yn_N0B02GeBH0CI5Fewb01k85_tVUH0EF3HYy.3b2f0zo_N0B03GeCH0BH8Get.108X0ti_O00i08s_MVO0ti0_s_eVH0EK3HbyN0B00LgD|101F0_Y_70C04GO970n04rO9P01O0Q__VU10HU6ycV10HUWydv704O3yo9.107I0_b_P02c0G__VT70AM6FuA709G0zo910701_A-407A1_L-.10000_U_100J0I__.1l000_U_100J0If_707Cs_i_400f0I__|10000yp_10vNJ_SiA09oARqSA0XoApqS103o09__.10000zz_10viA_mr.10000yx_1pwhA_mrA06w5O_Q|100v0___J0k0kuvu.400u0___40T4TYxY40G0Gl7l.1b0w0___JA3027v7.100v0___M03027v7.100r0___M0t0tyvy|0S000___.44000z__30x6Q_Bb.10000zW_400W0z__|4H609v5s4c025_kwSI300y__VS.1Z303yoy.40003_ly4H7S0u__.4H609v5s4c025_kw4c227zpu|1p050___10555wIw.10011_T-10Hp9k_sN0701GCB400T1_v-.10061_Y-N0n0ouG_10172-Ez704Y0wk2400Y1__-|0X000_Q_10URTX_Y.0X000_U_10CLAchr.Pe000zb_VXP09GDkToVYP0eIVg_WVf.Pe000zb_VXP09GDkToVYP0eIVg_WVf10DY0bp_|10000y__30tPB_nq.1h000y__30tPB_nq.1P000y__30tPB_nq.10000y__3VtPB_nq'.split('|')[c].split('.'),[V,F]=loft(L[u*L.length|0])
+return [V.map(p=>p.map((x,j)=>a[j]/Math.max(...a)*(x+b[j]*(.5-Math.abs(x))*(j==2?2*x:1)))),F]
+}
+
+return generate})()]]],
+["Guard",true,[[3,8477,0.08018142689358106,(()=>{
+function loft(s){
+let V=[],F=[],D=s=>[...s].map(q=>'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'.indexOf(q)),P='0___.0LE_n__L.0i9xW_sx_i.xDlgRv0v0_Uzqj_I.0rP__x.0P6qK_ehns_N.uEgnSu0u0_S_nuuS_7.0_7_n____unu7u.0rG_bwsi_PvKocXtGw0m.0g___u7Z.0__6.0_b-sk_PvLpfYw0w.0uC_s__y.0uv____yvy4p.0_iq_3.0H__.0LEgg____uZuEZ7E.0KDrW_or_K.0_Eggnn_u__7.0oFu___vIp5m.0_n_uS_S.0__X.0t6_q__6.07E_u___.0u7_S_gLnL_L.0v2_y_zz_z.0ug_hx_-.0_Sv_b.0BFyr_zd_9.0KZWets__W.0SZ_n___.0Z__.0_7un_u7_7.0me__B.0SE_g_un_u.0__q.0XEmZx___xct8U.0X6_v__X.0__M.uEZn7u0_S_guun_E.0m__.0XGvW_ly_X.0__g.0un__7.0q3_Y_jQ_Q.0qA_ux_j.0LJ_q_yk_D.0n7_u__u.0a8sW_ts_a.0S7ug____uZu7n7L.0x___u4r.0xD_o__o.0gIk___vKg6f.0u7_u__u.0__D.0ZE_g_nS_Z.0_7uu___.07S_u___.0v2_g_nj_j.0WA_Sxalno_W.0LEug_un_L.0_Z__S.0q3_P_dD_D.0Q9xm__Q'.split('.'),d=D(s),m=Math
+for(let k=0;k<d.length;){
+let [e,j,...b]=d.slice(k,k+10),a=e%3,n=e/3&1?12:4,H=D(P[j]),z=e>=24,f=i=>i%3
+k+=z?10:8
+for(let X of e/6&2?[1,-1]:[1])for(let Z of e/6&1?[1,-1]:[1]){
+for(let q=0;q<H.length;q+=2){
+let h=H[q]/63-.5,r=H[q+1]/126/m.cos(m.PI/n),o=V.length
+for(let i=0;i<n;i++){
+let t=2*m.PI*(i+.5)*X*Z/n,p=[]
+for(let l=0;l<3;l++){
+let u=f(a+l)
+p[u]=(b[u]+b[u+3])/2+(b[u+3]-b[u])*(l?r*(l==1?m.cos(t):m.sin(t)):h)+(z&&l?2*h*(b[5+l]-31):0)-31.5
+}
+p[0]*=X;p[2]*=Z;V.push(p)
+let A=o+i,B=o+(i+1)%n
+if(q)F.push([A-n,B-n,B],[A-n,B,A])
+if(i>1&&(!q||q+2==H.length))F.push(q?[o,A-1,A]:[o,A,A-1])
+}
+}
+}
+}
+for(let j=0;j<3;j++){
+let x=V.map(p=>p[j]),a=m.min(...x),b=m.max(...x)
+for(let p of V)p[j]=(p[j]-a)/(b-a)-.5
+}
+return [V,F]
+}
+function scale(c,s){
+let m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'03`0<o0\\0k<o\\\\0?`008<o07c0`30<<3<<0<`0l0040>0g0_`o`01<`o<o0>mo01`00k0?020>0\\lo``0?0c`o`<07o_4o0Ol0<P1<l?`4030>'.charCodeAt(c*2+i)-48,j=(s&7)*2+c*16
+let C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+let a=[],b=[]
+for(let i=0;i<3;i++){
+let k=y=>g(y)>>2*i&3,l=(i+2-(X/2500|0))%3
+a[i]=[1,.87,1.15,m.exp(.37*r()*1.0)][k(0)]*(l==2?50:1+(l?X%50:(X/50|0)%50))
+b[i]=[0,-.22,.22,.55*r()*1.0][k(1)]
+}
+for(let i=0;i<3;i++)a[i]*=1+.053*r()
+return [a,b,(r()+1)/2]
+}
+function generate(c,s){
+let [a,b,u]=scale(c,s),L='3S14T_YYQFND0ZJWaV7c3PKATW90T0KbJOQsNDVZJ_QVPc0NUC_XVS.0S06S_UZQcMDYhM_PV103MWDRjQFMD0hMTbV103MIDRWPc0FUC_XVS90T0fgHj|4D000___.17000___.49000___.47000___|1j200_m_70SSCZ_F10SvDZyo.1j200_c_70SSCZ_F.4j000_d_A0RQha_l10RyGa_l|17000___.1D000___70TawYz_70UX1X_4.4J000___A0UZ2X-510Uy0X__|1D000___.17000___.19000___.49000___|10090_d_400005__A06bXPixJ0t0tzLz.100A2_Rz100024_zJ03327K7100i0_o_70u53yr7425S6Kav400o0_v_.100A2_Rz100024_zJ03327K7100D0_t_70u53yr7425S6Kav.10060_D_J0303AKAP03K09y_VS109X6Sgv10r90x__400K0_X_400D0_K_|100N0_V_P03a28_zVS706P5BrA70502AU670t02xU6.103U0_b_P03i28_zVS706Q6BwB70603AY770u03yY7709Z3sp9.103T0_a_P03k08__VS706P6ByA70u02yV7.403T0_a_P03k08__VS706P6ByA7Z602AV770u02yV7.100v0___JP2017-5|40606pRv4A0f0v__30oJT_OY106R6psv.10207qOu30mGR_Ja1A0i0t__30pOPsdc40606psv.10606psv100f0v__30oJT_OY10221_7-.10207qOu30mGR_Ja1A0i0t__30pOPsdc402O7qau102a7qmu|7000y___10000_3_100F0_I_100U0_X_100j0_m_100y0___100003__.A0002__410121-4-101G0-I_103U1yX-401j2-lz102x1zz-|4i000___.4O000___.4K000___.4L000___|4G000___.4q000___.4G000___.4n000___|100A1__-N0n0ouE_.1w081__-N0n0ouF_.N0804IQD10050___.N0804IQD1C040___|10000y__10vfJ_li.70021xz31Y202v3z102U0vX_100y1x_-101514w-10v23yzy10wFP_Ic|10000Wv_30RBL_lg107pPS_k.1r000gv_10DpMU_f.1r000dv_30Y5D_ro.1r020ct_3Qc4L_ov107pPS_k|4P000___.4u000___.4b000___.4j000___|43000l__40d28_4t40l2Fz5m.4BB00___40007S5u.43000l__40d28_4t10l2Fz5m40V47_8u.4BG00___40W37_7u4lZ00_3_.43000l__40d28_4t40l2Fz5m10V47_8u|B0700ISA80l00wSA14291_c-1R0N3n_y.4C083_hyPLAd7f_uVTN0j0otSy103H7yPu70aawdg_|0C000___10qW9_as.1r000y__40v9M_Gf|107I0_b_P02c0G__VT70AM6FuA709G0zo910701_L-.100P0_W_40606v3v40Q0QbTbP03T5B_wVS.104T0_Y_70p0qxWy7050qDWyP03X2C_zVS.S04N0-W_VUV0A04ER8VTV0u04yR8VTP05R0B__VQV0CU3qh9VU.4Q0O0_V_70202ARA70r02yRAP03R0A__VU70AU3sg9|30000y__.00000y__10vWV_vW|1t000_g_104X2x_z.10000_g_105a2D_z10Gc0Oz_10bc1ky-10mb2v-z|10000x__1TvkB_oq|10ND0o__40N3SeTZ1000G_4l.P0100-__VW10N3SeTZ1000G_4l.40YD0j__10P0ScSZ1000G_4l.10YD0jc_10N3SeTZ1000G_4l40Yc0j__.40TG0i__10P1ScSZ4000J_4i|52000_PL70OG6do9V0OjBd_EbV5200g_P_10NxFe_m20Tk8YmC20TkpYmt|10006K_v305fMzof40sWK_nh506F0EL_.4010EO5n4100OJ-d309rPx-c40qfP__cA084pLM_10824J6x503C0CJ_.4010EO5n4i00OJ-d309rPx-c40qdP_vcA084pLM_10824J6x|10000x__10xpL_sg.10000y__10vCJ_Ii|S1100xH_VXS14B3-TyVXP0NHSqwZVbP0QvMz_fVW.45000_P_10QORqga10HvPh_c40QgRqya.4x000_T_P0FFSlxZVU40CsRp-a40m6I-Lj|480M0___40307YOu.43060___B0B02ec8.Sy200w__VP30kCG_Sl.Sd000v__VPB0B02ec8.43031u_-42Z84_Px|4m000___.4Y000___.4X000___.4c000___|PN40KzdhVRPE0UQt_bVN.10900pN_PE8OJ__iVd.P040KzdhVRS0Ne0g__VU.10800jV_PE0UQt_bVN|4090As6r40P1Qcsb4g0i0___.40000_6_40O3Odrd4LAWAr_r.S0U3PXscVT40I0Jh6iSg1X0___VW|P05208__VT10000_4_.10C00_4_S0820B__VN.1iE00_4_P0810B__VN00A2TF4Y|10000y__30tPB_nq.10000y__30t5J_Mi.10000y__30uBJ_Mi|P04E0w__VRV0B02ITAVSV0r02yTAVS.10P0Ocjd300a0W-_10Znve-z10avvn_z00Wa0_-_.300a0_-_10Znve-z10avvn_z.4i0e0___40O0Pdgc|4T000___.40000_6_40P3Pcuc4H9b9s_s.40P3Pcpc4H2T2z_z.4T000___4090Bs6qS0S1JZsiVh|10000w__10v9p_ss.10000z__40wjJ_mi|H000MKVf4HEDFibm30PUIioj404ZHWfk10ADNUIeP0lBRp_aVR10gu0kx_.H0j0M_bfH0j0K_bh40CADklo103eEgpnP0iEPn-cVO30PTIinj10EEInMj10dx0g__407PCUjp|4o000o__10gmT_rY10gAT_FY10wCS-pZ.4o000k__10xIS_jZ10cES_JZ10ciS_nZ.4o000k__40cgT_lY10cGT_LY40xIS_jZ.49000i__10diT_nY10dET_JY10xGS_lZ|10400l__10SQ1_Z-J0u0uyVy10VY3wcy.10060aY_10SQ1_Z-J0u0uyVy10VY3wcy400Y0am_100m0a__.106O0-T_V0904CR8VWV0s04wR8VW10000N__406S3_ly70ET3sg910SU1_d-|4f000___.1f000___.1m000___.1X000___|30IhB_yqP0500Ll_VZ10JXQaab10XYRaha30Fa9lts.100h5__wP0500Ll_VZ10JXQaab10XYRaha3QFa9lts10DQPTWc.S2200Hk_VZ100e9__s30HfB__q10DROTWd10QROThd|4D000___.1D000___.49000___|P0300hd_VT10U7D_AoP04V99_sVR105a6agv.40100nn_P0400lw_VR10f6A_Cr.10000_c_10200pp_10f6A_Cr|10000vW_30u6QxBb10u7G_9l10uNG_Ql10uWG_Yl10ueG_gl10umG_ol400W0v__.1r000y__10v2J_8i10vBJ_Hi10vKJ_Qi10vkJ_qi10vtJ_zi|400X5e_w30cnG__l10N00Uc_.100PBenq00ccK_nh10N07UTu30Jo0e__10QkLXqg.30NX1mp-30cnG__l10N00Uc_10QkLXqg.100PBenq30ccK_nh10O07TTu30Jo0e__|300BGpql1060UB_X106U0BX_.3h0HH_kk103T09Y_.3h055_ww1030T9_Y.0M0EF_nm4060UB_X106U0BX_|3b3e0yn_N0B02GeBH0CI5Fewb01k85_tVUH0EF3HYy.3b2f0zo_N0B03GeCH0BH8Get.108X0ti_O00i08s_MVO0ti0_s_eVH0EK3HbyN0B00LgD|105I0_d_P02a0F__VT70AK5EvA708I0zo910902xLz.10000_U_100J0I__A07Cs_i_.10000_U_400J0J__|10000yn_10vMJ_RiA09mARoSA0XmApoS103j09__.10000yz_10vSJ_YiA0XyAp_S.10000yx_1pwhA_mrA06w5O_Q|100v0___J0k0kuvu.100w0___40R0RaVa40C2Dp5o10RVRa-a.1b0w0___JA3027v7.100v0___M03027v7.100r0___M0t0tyvy|4r000y__10v9M_Gf.10000zW_400W0z__|4H609v5s4c025_kwSI300y__VS.1Z303yoy.40003_ly4H7S0u__.4H609v5s4c025_kw4c227zpu|N0703HQD1p040___.40061__-N0n0ouG_10172-Ez704Y0wk2.10071_Z-N0n0ouF_10192-Gz400Z1_n-100n1__-.10061_Y-N0n0ouG_10172-Ez4c0Y1__-|0X000_Q_10URTX_Y.0X000_U_10CLAchr.Pe000zb_VXP09GDkToVYP0eIVg_WVf.Pe000zb_VXP09GDkToVYP0eIVg_WVf10DY0bp_|10000y__3VtPB_nq'.split('|')[c].split('.'),[V,F]=loft(L[u*L.length|0])
+return [V.map(p=>p.map((x,j)=>a[j]/Math.max(...a)*(x+b[j]*(.5-Math.abs(x))*(j==2?2*x:1)))),F]
+}
+
+return generate})()]]]
+]
+const $=id=>document.getElementById(id),C=$('classSel'),Q=$('seed')
+classes.forEach(n=>C.add(new Option(n)))
+C.selectedIndex=3
+let az=.76,el=.64,timer=0,frame=0
+const tiles=[]
+for(const [i,group] of programs.entries()){
+ let card=document.createElement('article')
+ if(group[1])card.className='won'
+ card.innerHTML='<div><h2>'+group[0]+'</h2><small class="label">'+['上一轮','仅组合','可改部件','加入约束'][i]+'</small></div>'
+ for(const [gen,bytes,mmd,generate] of group[2]){
+  let fig=document.createElement('figure')
+  if(group[1])fig.className='after'
+  fig.innerHTML='<figcaption><strong>'+['独立程序 B','多程序布局','两代搜索','保护关键部件'][i]+'</strong><a>OBJ ↓</a></figcaption><canvas width="360" height="360"></canvas><div class="meta"><span>测试 MMD² <strong>'+mmd.toFixed(4)+'</strong></span><code>'+bytes+' B</code></div>'
+  let canvas=fig.querySelector('canvas')
+  tiles.push({generate,canvas,link:fig.querySelector('a'),name:group[0]})
+  canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){az+=e.movementX*.012;el+=e.movementY*.012;redraw()}}
+  canvas.ondblclick=reset
+  card.append(fig)
+ }
+ $('grid').append(card)
+}
+function draw(){frame=0;for(const t of tiles)paint(t.canvas.getContext('2d'),360,t.mesh,az,el)}
+function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
+function run(){
+ const c=C.selectedIndex,s=+Q.value|0
+ Q.value=s
+ for(const t of tiles){
+  t.mesh=t.generate(c,s)
+  t.link.download=t.name+'-'+classes[c]+'-'+s+'.obj'
+  t.link.href='data:text/plain,'+encodeURIComponent(obj(t.mesh))
+ }
+ draw()
+}
+function stop(){clearInterval(timer);timer=0;$('orbit').textContent='自动旋转'}
+function reset(){stop();az=1;el=.42;draw()}
+$('orbit').onclick=()=>{if(timer)return stop();$('orbit').textContent='暂停';timer=setInterval(()=>{az+=.023;redraw()},40)}
+$('forward').onclick=()=>{C.selectedIndex=(C.selectedIndex+1)%classes.length;run()}
+$('sample').onclick=()=>{Q.stepUp();run()}
+$('reset').onclick=reset
+C.onchange=Q.onchange=run
+run()
+</script></html>

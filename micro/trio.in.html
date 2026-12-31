@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mini3D</title>
+<style>
+body{background:#f2f2ec;color:#193349;text-align:center;font:15px monospace;margin:6vh 2%}
+main{display:flex;gap:1%;margin:4vh 0}
+div{background:white;width:33%;border-radius:12px;padding:20px 0}
+canvas{display:block;width:100%;cursor:grab;touch-action:none}
+select,input,button,a{font:inherit;padding:7px;color:inherit}
+input{width:70px}
+button{background:#ce4925;color:white;border:0}
+@media(max-width:680px){main{display:block}div{width:100%;margin:14px 0}}
+</style>
+<b>Mini3D / @SIZE@ B</b>
+<select id=S onchange=run()></select>
+<input id=Q type=number value=399 onchange=run()>
+<button onclick="Q.stepUp();run()">Next</button>
+<main id=G></main>55 classes / drag to rotate / double-click to reset
+<script>
+@KERNEL@
+@PAINT@
+classes.map(n=>S.add(new Option(n)))
+S.selectedIndex=18
+let a=1,b=.4,T=[@GROUPS@].map(([g,n])=>{
+let d=document.createElement('div')
+G.append(d)
+d.innerHTML=n+'<canvas width=440 height=440></canvas><a>OBJ ↓</a>'
+let c=d.children[0],l=d.children[1],m,h=()=>paint(c.getContext('2d'),440,m,a,b)
+c.ondblclick=()=>{a=1;b=.4;T.map(t=>t[0]())}
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId)
+c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){a+=e.movementX/90;b+=e.movementY/90;T.map(t=>t[0]())}}
+return[h,s=>{
+m=g(S.selectedIndex,s)
+h()
+l.href='data:text/plain,'+encodeURIComponent(obj(m))
+l.download=S.value+'-'+s+'-'+n.slice(0,2)+'.obj'
+}]
+})
+function run(){Q.value=Q.value>>>0;T.map(t=>t[1](+Q.value))}
+run()
+</script>

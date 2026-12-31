@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini3D · 字节预算实验</title>
+<style>
+:root{--ink:#123448;--line:#ccd6d6;--paper:#f6f6f1;--light:#fffefa;--red:#ca4429}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1380px;padding:30px 4vw 24px;color:var(--ink);background:var(--paper);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.bar,.group,article>div,footer,.pair,.meta{display:flex;align-items:center;gap:9px}
+header,.bar,article>div,footer,.meta{justify-content:space-between}
+header,.bar,footer,.group{flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-1px;margin:0}
+h1 b{color:var(--red)} h2{font-size:18px;margin:0}
+small,footer,.meta{font-size:12px;color:#52707a}
+code{font:13px ui-monospace,Consolas,monospace}
+.label{border-radius:20px;background:#dce9e9;color:#2e6376;padding:4px 10px;font-weight:600}
+header{margin-bottom:18px}
+.bar{border-block:1px solid var(--line);padding:14px 0}
+button,select,input,a{font:inherit;font-weight:500;color:var(--ink);border-radius:8px;border:1px solid #bfcfce;background:var(--light);padding:7px 11px;cursor:pointer}
+input{width:92px;font-variant-numeric:tabular-nums;cursor:text}
+button:hover,a:hover,select:hover{border-color:var(--red);color:var(--red)}
+button.hot{background:var(--red);color:white;border-color:transparent}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+article{min-width:0}article>div{margin:0 3px 10px;min-height:28px}
+article.won h2{color:var(--red)}
+article.won .label{background:#f8e2d8;color:#ab3a22}
+figure{margin:0 0 10px;position:relative;background:var(--light);border:1px solid #dae2df;border-radius:14px;overflow:hidden}
+figure.after{background:#e9efef;border-color:#c9d8d9}
+canvas{display:block;width:100%;max-height:46vh;object-fit:contain;aspect-ratio:1;cursor:grab;touch-action:none;filter:drop-shadow(0 10px 7px #19394f1c)}
+canvas:active{cursor:grabbing}
+figcaption{padding:10px 12px 0;display:flex;justify-content:space-between;align-items:center}
+a{text-decoration:none;font-size:12px;padding:2px 7px;background:transparent}
+.meta{padding:0 12px 10px;flex-wrap:wrap}
+.meta strong{color:var(--ink)}
+footer{padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:940px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}canvas{max-height:none}}
+@media(max-width:580px){#grid{display:block}article{margin-bottom:20px}article>div{grid-column:1/-1;margin:5px}body{padding:18px 12px}h1{font-size:22px}.bar{gap:10px}.group{gap:5px}figcaption{font-size:12px}.meta{font-size:11px}input{width:74px}}
+</style>
+<header><h1>Mini3D <b>/</b> 字节预算实验</h1><small>ShapeNetCore v2　·　55 类　·　同种子，同视角　·　可切换候选</small></header>
+<div class="bar">
+<div class="group"><label for="classSel">类别</label><select id="classSel"></select><button id="forward">下一类</button></div>
+<div class="group"><label for="seed">种子</label><input id="seed" type="number" step="1" value="399"><button id="sample" class="hot">换一组</button></div>
+<div class="group"><button id="orbit">自动旋转</button><button id="reset">复位视角</button></div>
+</div>
+<main id="grid"></main>
+<footer><span>拖动任一模型可同步旋转，双击复位。OBJ 可导出当前样本。</span><span>分数为 55 类测试集平均 MMD²，越低越好。字节为完整生成 JS，含模型数据。</span></footer>
+<script>
+const {sin,cos,min,max}=Math
+@PAINT@
+@HEADER@
+@OBJ@
+const programs={
+@PROGRAMS@
+}
+const $=id=>document.getElementById(id),C=$('classSel'),Q=$('seed')
+classes.forEach(n=>C.add(new Option(n)))
+C.selectedIndex=18
+let az=1,el=.42,timer=0,frame=0
+const tiles=[]
+const starts=@STARTS@
+for(let i=0;i<4;i++){
+ let k=[1,2,4,0][i],card=document.createElement('article')
+ let opts=Object.keys(programs).filter(key=>programs[key][0]==k)
+ card.innerHTML='<div><h2>'+(k?k+' KB':'上轮参考')+'</h2><select aria-label="选择程序">'+opts.map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></div><figure><figcaption><strong></strong><span><a class="code">JS ↓</a> <a class="obj">OBJ ↓</a></span></figcaption><canvas width="360" height="360"></canvas><div class="meta"><span></span><code></code></div></figure>'
+ let q=s=>card.querySelector(s),canvas=q('canvas'),selector=q('select')
+ const t={canvas,link:q('.obj'),selector}
+ tiles.push(t)
+ t.choose=()=>{
+  let name=selector.value,[budget,detail,bytes,score,func,source]=programs[name]
+  t.name=name;t.generate=func
+  q('strong').textContent=detail
+  q('.meta span').textContent='测试 MMD² '+score.toFixed(4)
+  q('code').textContent=bytes+' B'
+  q('.code').href='data:text/javascript,'+encodeURIComponent(source)
+  q('.code').download=name+'.js'
+  card.className=name==starts[i]?'won':''
+ }
+ selector.value=starts[i]
+ t.choose()
+ selector.onchange=()=>{t.choose();run()}
+ canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){az+=e.movementX*.012;el+=e.movementY*.012;redraw()}}
+ canvas.ondblclick=reset
+ $('grid').append(card)
+}
+function draw(){frame=0;for(const t of tiles)paint(t.canvas.getContext('2d'),360,t.mesh,az,el)}
+function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
+function run(){
+ const c=C.selectedIndex,s=+Q.value>>>0
+ Q.value=s
+ for(const t of tiles){
+  t.mesh=t.generate(c,s)
+  t.link.download=t.name+'-'+classes[c]+'-'+s+'.obj'
+  t.link.href='data:text/plain,'+encodeURIComponent(obj(t.mesh))
+ }
+ draw()
+}
+function stop(){clearInterval(timer);timer=0;$('orbit').textContent='自动旋转'}
+function reset(){stop();az=1;el=.42;draw()}
+$('orbit').onclick=()=>{if(timer)return stop();$('orbit').textContent='暂停';timer=setInterval(()=>{az+=.023;redraw()},40)}
+$('forward').onclick=()=>{C.selectedIndex=(C.selectedIndex+1)%classes.length;run()}
+$('sample').onclick=()=>{Q.stepUp();run()}
+$('reset').onclick=reset
+C.onchange=Q.onchange=run
+run()
+</script></html>

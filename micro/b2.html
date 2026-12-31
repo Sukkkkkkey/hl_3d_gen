@@ -1,0 +1,86 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Mini3D B2</title>
+<style>
+body{background:#f2f2ec;color:#193349;text-align:center;font:13px monospace;margin:4vh auto}
+canvas{display:block;width:min(90vw,62vh);margin:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 25px 14px #28466926)}
+select,button,a,#Q{font:inherit;color:inherit;padding:8px;border:1px solid #b3beba;border-radius:8px;background:#fff;cursor:pointer}
+button{background:#e34b24;color:white;border-color:transparent}
+#Q{width:62px}
+b{font:bold 23px Arial;letter-spacing:-1px}
+#T{width:min(50vw,272px);vertical-align:middle;accent-color:#e34b24}
+</style>
+<b>Mini3D / 55</b> &nbsp; / &nbsp; B2 &middot; ShapeNetCore &nbsp; 5148 B
+<canvas width=640 height=640 id=C></canvas>
+<select id=S title=Class aria-label=Class onchange=run()></select>
+<input id=Q type=number value=399 step=1 title=Seed aria-label=Seed onchange=run()>
+<button onclick="Q.stepUp();run()">Next</button>
+<a id=L>OBJ &darr;</a>
+<p><button id=spin onclick="turn()">Orbit</button>
+<p id=R></p><small>Procedural JS &middot; 55 classes &middot; 1908 B model</small>
+<script>
+const classes='Airplane Bin Bag Basket Bathtub Bed Bench Birdhouse Bookshelf Bottle Bowl Bus Cabinet Camera Can Cap Car Cellphone Chair Clock Keyboard Dishwasher Display Headphones Faucet Files Guitar Helmet Jar Knife Lamp Laptop Speaker Mailbox Microphone Microwave Motorbike Mug Piano Pillow Pistol PlantPot Printer Remote Rifle Rocket Skateboard Sofa Stove Table Telephone Tower Train Boat Washer'.split(' ');
+const {cos,sin,min,max}=Math
+function generate(c,s){
+let v=[],f=[],r=Math.sin,q=Math.cos,h=c*8+(s&3)*2,b=i=>"mQ&^o9,7LFXoNYTtZ6]YOWeLq<Poj<95i3mpepok7MM4o;-A_6j|`gb`Ja7yE+PFSz^6ILTZHHF1MQF/,z8,'|uN(_)l)4/BRGb#Hu^ln?aW3Hg%MQN]S3IT-E6|*50-)?*L+Q,+HmQ.H8L5J1YtNTOnU)Dy[MHHbHbBfkbBW3RYR\\S7W?](Z;a#UdQ@dzM[LOCQh-;)O7F1Qq:(EMEMIDEL6kQ&u'4^Lx9.T9F0>m>pC:@[HzA\\=^MWs{p-5<nDO2d5F`jUG>OkMsF\\EW<LBgIYq)l*tKjz-^39-^.r8O2MRe9.hH(tcjd(hY),ly-S/;7^+v4;SfJ-6|-dp#-EkFQWENK[CjE#(%(X/<&B%;,[%=(Y%A'U$o(efIfAtNe=T?MOj3k-h10@c%VOJPTOGcKWHw<TBfI^&{-e%l(Z&N+S&xC2W2gcRZS0".charCodeAt(h+i)-35,d=90*b(0)+b(1),x=[0,1,2].map(i=>{let j=(i+2-(d/2500|0))%3;return(j==2?50:1+(j?d%50:(d/50|0)%50))*(1+.10*r(i*9+s*(i+2)))}),m=16*Math.max(...x)
+for(let p of"+'C5C8'LC8OH$FC(%.;#D8:#~+++2~+(+$CX8#CXV#Cj;#~+++/~+++0~+1+#$++#/M/$/MW$~+B+#$O+#3&.#3&`#~+)+#+a+(a9C5~$++#4+$#4+j#4$+#48+#4L+#4j+#~+'+%+M+(;a;%~+++2~+4+#/%%E/%aEW%%EW%aE~+++#~(++#X<;5~+++%~4++(&$3$~+1+#2X+(/%%E/%aEW%%EW%aE~+++#~+B+#$O+#.&.#.&`#`&.#`&`#~+++5~+++#~*++#j`3#~;=+#C%C#+$;#~+'%E+'aECO.#CO`#Cj3#~%++%=`;5`X;%~+++#~+'+%;OC#~+(+%+X+(~+++(~3&+#+FC(~+$+%C2C%+X+(~+$+#$4+#~+++#jM35j/35~+O+#C'C#~+X+%C(C%~*++#j3`#~&(CEX(CE;;;$W<C#Lj+#1V;#:C3#~)++2a8C#aVC#j;C#~'++#OL+#~+++$~+X3#/(+#9L3#~+++2~+(+#2X+#~+++#~(N+#XVC58'3#9jC#~*++5j++9~+V+#.(3#`(3#$a+#ja+#~+'+#%O+#=M$#=Mj#~+*+#.j.%.j`%`j.%`j`%~+j+#.*.#.*`#`*.#`*`#~+++#~+)+(3a3(~+4+#3$3#~+'++;N;#CjC#~*++#j2;5".split("~")[c].match(/..../g)){
+let a=i=>p.charCodeAt(i)-35,e=a(3),n=4+4*(e%4),l=v.length,P=e>>2&3,H=P==3?3:1
+for(let i=0;i<(H+1)*n;i++){
+let j=i/n|0,t=(2*i+1)*Math.PI/n,u=(P==3?[.72,1,.91,.65][j]:P==2-j?.69+.15*r(s):1)/q(Math.PI/n)
+v.push(x.map((y,k)=>{let w=a(k),A=t=>t+t*(8-t)*(k==2?(t-4)*.025:.071)*r((5+k)*s+1),g=A(w/9|0),z=A(w%9);return(g+z-8+(z-g)*[q(t)*u,[-1,1,1,-.86][j],r(t)*u][(k+(e>>4))%3])*y/m}))
+if(j<H){
+let o=l+i,w=l+j*n+(i+1)%n
+f.push([o,o+n,w],[w,o+n,w+n])
+if(!j&&i&&i<n-1)f.push([l,o,w],[l+H*n,w+H*n,o+H*n])
+}
+}
+}
+return[v,f]
+}
+function obj([V,F]){
+  return V.map(p=>'v '+p.join(' ')).concat(F.map(p=>'f '+p.map(i=>i+1).join(' '))).join('\n')+'\n'
+}
+
+function paint(g,N,[V,F],a,b){
+let I=g.createImageData(N,N),Z=new Float32Array(N*N).fill(-1e6),d=N*.45/max(...V.map(p=>Math.hypot(...p)))
+let P=V.map(([x,y,z])=>{
+let r=x*sin(a)+z*cos(a)
+return [N/2+d*(x*cos(a)-z*sin(a)),N/2+d*(r*sin(b)-y*cos(b)),d*(y*sin(b)+r*cos(b))]
+})
+for(let [i,j,k]of F){
+let [x,y,z]=P[i],[u,v,w]=P[j],[l,m,n]=P[k]
+u-=x;v-=y;w-=z;l-=x;m-=y;n-=z
+let D=u*m-v*l
+if(D>=0)continue
+let A=(w*m-v*n)/D,B=(u*n-w*l)/D,H=(.55*A+.8*B+.52)/Math.hypot(A,B,1)*.48+.51
+for(let Y=max(0,y+min(0,v,m)|0);Y<=min(N-1,y+max(0,v,m));Y++)
+for(let X=max(0,x+min(0,u,l)|0);X<=min(N-1,x+max(0,u,l));X++){
+let p=X-x,q=Y-y,U=(p*m-q*l)/D,W=(u*q-v*p)/D,t=Y*N+X,h=z+p*A+q*B
+if(U>=0&&W>=0&&U+W<=1&&h>Z[t]){
+Z[t]=h
+I.data.set([15+H*160,38+H*184,64+H*181,255],4*t)
+}
+}
+}
+g.putImageData(I,0,0)
+}
+
+let a=.65,b=.47,M,timer
+function turn(){
+ if(timer){clearInterval(timer);timer=null;spin.textContent='Orbit'}
+ else{timer=setInterval(()=>{a+=.025;draw()},40);spin.textContent='Stop'}
+}
+classes.forEach(c=>S.add(new Option(c)))
+function draw(){paint(C.getContext('2d'),640,M,a,b)}
+function run(){
+let seed=Q.value>>>0
+Q.value=seed
+M=generate(S.selectedIndex,seed)
+draw()
+R.textContent=M[1].length+' faces  /  Drag to orbit'
+L.download=S.value+'-'+seed+'.obj'
+L.href='data:text/plain,'+encodeURIComponent(obj(M))
+}
+C.ondblclick=()=>{a=.65;b=.47;draw()}
+C.onpointerdown=e=>{if(timer)turn();C.setPointerCapture(e.pointerId)}
+C.onpointermove=e=>{if(C.hasPointerCapture(e.pointerId)){a+=e.movementX/99;b+=e.movementY/99;draw()}}
+run()
+</script>

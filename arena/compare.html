@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini3D · 几何程序对照</title>
+<style>
+:root{--ink:#123448;--line:#ccd6d6;--paper:#f6f6f1;--light:#fffefa;--red:#ca4429}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1380px;padding:30px 4vw 24px;color:var(--ink);background:var(--paper);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.bar,.group,article>div,footer,.pair,.meta{display:flex;align-items:center;gap:9px}
+header,.bar,article>div,footer,.meta{justify-content:space-between}
+header,.bar,footer,.group{flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-1px;margin:0}
+h1 b{color:var(--red)} h2{font-size:18px;margin:0}
+small,footer,.meta{font-size:12px;color:#52707a}
+code{font:13px ui-monospace,Consolas,monospace}
+.label{border-radius:20px;background:#dce9e9;color:#2e6376;padding:4px 10px;font-weight:600}
+header{margin-bottom:18px}
+.bar{border-block:1px solid var(--line);padding:14px 0}
+button,select,input,a{font:inherit;font-weight:500;color:var(--ink);border-radius:8px;border:1px solid #bfcfce;background:var(--light);padding:7px 11px;cursor:pointer}
+input{width:92px;font-variant-numeric:tabular-nums;cursor:text}
+button:hover,a:hover,select:hover{border-color:var(--red);color:var(--red)}
+button.hot{background:var(--red);color:white;border-color:transparent}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+article{min-width:0}article>div{margin:0 3px 10px;min-height:28px}
+article.won h2{color:var(--red)}
+article.won .label{background:#f8e2d8;color:#ab3a22}
+figure{margin:0 0 10px;position:relative;background:var(--light);border:1px solid #dae2df;border-radius:14px;overflow:hidden}
+figure.after{background:#e9efef;border-color:#c9d8d9}
+canvas{display:block;width:100%;max-height:31vh;object-fit:contain;aspect-ratio:1;cursor:grab;touch-action:none;filter:drop-shadow(0 10px 7px #19394f1c)}
+canvas:active{cursor:grabbing}
+figcaption{padding:10px 12px 0;display:flex;justify-content:space-between;align-items:center}
+a{text-decoration:none;font-size:12px;padding:2px 7px;background:transparent}
+.meta{padding:0 12px 10px;flex-wrap:wrap}
+.meta strong{color:var(--ink)}
+footer{padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:940px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}canvas{max-height:none}}
+@media(max-width:580px){#grid{display:block}article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}article>div{grid-column:1/-1;margin:5px}body{padding:18px 12px}h1{font-size:22px}.bar{gap:10px}.group{gap:5px}figcaption{font-size:12px}.meta{font-size:11px}input{width:74px}}
+</style>
+<header><h1>Mini3D <b>/</b> 几何程序对照</h1><small>ShapeNetCore v2　·　55 类　·　同种子，同视角</small></header>
+<div class="bar">
+<div class="group"><label for="classSel">类别</label><select id="classSel"></select><button id="forward">下一类</button></div>
+<div class="group"><label for="seed">种子</label><input id="seed" type="number" step="1" value="399"><button id="sample" class="hot">换一组</button></div>
+<div class="group"><button id="orbit">自动旋转</button><button id="reset">复位视角</button></div>
+</div>
+<main id="grid"></main>
+<footer><span>拖动任一模型可同步旋转，双击复位。OBJ 可导出当前样本。</span><span>分数为 55 类开发集平均 MMD²，越低越好。字节含类别和导出代码。</span></footer>
+<script>
+const {sin,cos,min,max}=Math
+function paint(g,N,[V,F],a,b){
+let I=g.createImageData(N,N),Z=new Float32Array(N*N).fill(-1e6),d=N*.72
+let P=V.map(([x,y,z])=>{
+let r=x*sin(a)+z*cos(a)
+return [N/2+d*(x*cos(a)-z*sin(a)),N/2+d*(r*sin(b)-y*cos(b)),d*(y*sin(b)+r*cos(b))]
+})
+for(let [i,j,k]of F){
+let [x,y,z]=P[i],[u,v,w]=P[j],[l,m,n]=P[k]
+u-=x;v-=y;w-=z;l-=x;m-=y;n-=z
+let D=u*m-v*l
+if(D>=0)continue
+let A=(w*m-v*n)/D,B=(u*n-w*l)/D,H=(.55*A+.8*B+.52)/Math.hypot(A,B,1)*.48+.51
+for(let Y=max(0,y+min(0,v,m)|0);Y<=min(N-1,y+max(0,v,m));Y++)
+for(let X=max(0,x+min(0,u,l)|0);X<=min(N-1,x+max(0,u,l));X++){
+let p=X-x,q=Y-y,U=(p*m-q*l)/D,W=(u*q-v*p)/D,t=Y*N+X,h=z+p*A+q*B
+if(U>=0&&W>=0&&U+W<=1&&h>Z[t]){
+Z[t]=h
+I.data.set([15+H*160,38+H*184,64+H*181,255],4*t)
+}
+}
+}
+g.putImageData(I,0,0)
+}
+
+const classes='Airplane Bin Bag Basket Bathtub Bed Bench Birdhouse Bookshelf Bottle Bowl Bus Cabinet Camera Can Cap Car Cellphone Chair Clock Keyboard Dishwasher Display Headphones Faucet Files Guitar Helmet Jar Knife Lamp Laptop Speaker Mailbox Microphone Microwave Motorbike Mug Piano Pillow Pistol PlantPot Printer Remote Rifle Rocket Skateboard Sofa Stove Table Telephone Tower Train Boat Washer'.split(' ');
+
+function obj([V,F]){
+  return V.map(p=>'v '+p.join(' ')).concat(F.map(p=>'f '+p.map(i=>i+1).join(' '))).join('\n')+'\n'
+}
+
+const programs=[
+["A",false,[[0,8348,0.11438338295979933,(()=>{
+function generate(c,s){
+let e=s,V=[],F=[],r=(a=1,b=0)=>b+(a-b)*((s=Math.imul(s^s>>>15,2246822519)+12345|0)>>>0)/4294967296,A=f=>{let a=s;f(-1);s=a;f(1)},i,j,h=r(72,39),m=r(),g=r(),k=(Math.imul(e,2654435769)>>>0)/4294967296,n=16,q=m<.5,t=g<.5,
+D=[0,1,2].map((_,i)=>{let f='{Nsm6{{Ww{GvvQ{d{hv{v`{_m{kfq{G{vdp{H`{R{kVz{{s{j~{s{sjn{{G{fQ{wY{_Z{~P{ly{{sk{[n{m]l{dsS{QX{_f{FN{VO{Ob{h{f{^{R{Kv{q{rcI{mH{~Ox{Z{fDe{Q{Q]{]N{NW{Wi{i{~{{B{{e{zT{v{y{PM{HG{YQ{PF{QQZ{kPr{I{]kv{Zd{tk{Vd{r{h{_n^s{f{e[{[i{kd{dp{p{Yq{upsF{{bz{Re{RZ{X[{Q[{XW{Xc;{a>{c0{[8{hF{_i{lz{x~{Xn{ea{b<{{O{{F{Q2q{9{nX9{W/{[?{V7{g9{n{mr{lj{gvu{l{rVn{{uvJt{^{xDb{]{wU{n~r{{{u_{Wv{[ch{K{O{syj{Oh{dV{Vly{V{kx{h:{X5{S@{~:{P4{[{qkzt{{ctk{g{yrj{jT{[w{wc{]J{GE{;D{-S{66{;E{;k{dx{xE{E{erW{Wuo{ll{{symb{{i{f{mMg{sq{M{Xc_{D{]d{aP{gQ{Wmq{U{Ww{wG{Ga{au{Aie{df{{ozqe{se{{`L{pV{RG{ZW{bR{ont{n{fr{tj{trdi{{ZcUj{{srW@{xK{dM{{[{nV{jB{{h?{^@{rF{dG{J<{q{d{e{Z^u{wP{Ptf{iS{{om{Zul{y>{PI{RH{a7{P;{Z{E4{U<{@B{mE{P9{CE{<<{KK{CE{XY{CL{MT{1L{AQ{BZ`U{{swVW{oV{ca{i{kdi{W{]s{xe={aZ{{oxXP{cf{vX{9{eH{d6{]8{h@{^R{Tr{rF{F_{`{`{{KE{@:{PH{IA{`P{QA{W[{BE{xS{HQk{nw{zh{lt{kal{'.charCodeAt(c*15+3*(k*5|0)+i);return(f==126?57:f-35)**2*r(1.08,.92)}),[X,Y,Z]=D,
+B=(x,y,z,w,l,d,N=4,a=0,p=[0,1,1,1],u=0,v=0)=>{
+w*=r(1.07,.93);l*=r(1.12,.88);d*=r(1.06,.94)
+for(let e=0;e<p.length;e+=2){
+let h=p[e],r=p[e+1],o=V.length
+for(let i=0;i<N;i++){
+let f=6.28318530718*(i+(N==4?.5:0))/N,R=r*(N==4?.70710678:.5),P=[R*Math.cos(f),h-.5,R*Math.sin(f)]
+V.push([x+w*P[(3-a)%3]+u*h,y+l*P[(4-a)%3],z+d*P[(5-a)%3]+v*h])
+let j=o+i,k=o+(i+1)%N
+if(e)F.push([j-N,j,k],[j-N,k,k-N])
+if(i>1){if(!e)F.push([o,j-1,j]);if(e+2==p.length)F.push([o,j,j-1])}
+}
+}
+},
+C=(x,y,z,w,l,d=w,p)=>B(x,y,z,w,l,d,n,0,p),
+L=(h,w=7)=>A(i=>A(j=>B(i*(46-w/2),h/2,j*(47-w/2),w,h,w))),
+W=(x,y,w,l,z=44)=>A(i=>B(x,y,z*i,w,l,15,n,1)),
+P=[0,.7,.15,.94,.5,1,.85,.94,1,.7],E=[0,.32,.2,.84,.5,1,.8,.84,1,.32],
+H=(w=100,l=100,p=.78)=>C(0,l/2,0,w,l,100,[0,p,.9,1,1,1,1,.96,.9,.96,.07,p*.91])
+if(c==9||c==14||c==10)D[0]=D[2]=(X+Z)/2
+switch(c){
+case 0:
+i=r(36,-3);h=r(59,30)
+B(0,33,0,100,h,r(16,8),n,2,[0,.18,.24,.95,.84,1,.97,.62,1,.15])
+A(j=>{
+B(3-i*(1-j)/2,29,j*25,r(27,19),8,51,4,1,[0,j>0?1:.27,1,j>0?.27:1],-i*j)
+B(-39,44,j*9,10,5,19)
+if(q)B(2,19,j*15,13,26,7,8,2)})
+B(-36,67,0,12,64,2,4,0,[0,1,1,.35],-10)
+break
+case 1:case 3:case 4:case 10:case 41:
+if(c==4&&q||c==3&&t||c==1&&g<.3)n=4
+if(c==10){i=r(.38,.88)
+C(0,50,0,100,100,100,[0,i,.23,(1+i)/2,.56,.93,1,1,1,.93,.6,.87,.12,i*.91]);break}
+if(c==1&&q)C(0,50,0,100,100)
+else {h=c==3&&q?55:100;H(100,h,r(1,.61));if(h<80){A(i=>B(0,77,46*i,5,48,4));B(0,98,0,5,5,98)}}
+break
+case 2:
+h=r(40,93);B(0,h/2,0,100,h,100,q?4:8,0,P)
+A(i=>B(0,48+h/2,i*29,11,116-h,5))
+B(0,99,0,11,4,61)
+break
+case 5:
+B(0,28,0,100,29,100)
+B(-47,50,0,6,100,100);L(31)
+if(q){B(0,83,0,100,20,100);A(i=>B(42,46,42*i,6,93,6))}
+else B(47,32,0,5,64,100)
+B(-30,51,0,25,14,86,8,0,P)
+break
+case 7:
+B(0,40,0,86,80,86,q?4:n)
+B(48,30,0,27,5,14,n,2)
+B(0,88,0,100,32,100,q?4:8,0,[0,1,1,.1])
+B(42,52,0,5,22,21,n,2)
+break
+case 8:case 12:case 25:
+A(i=>B(0,50,i*48,100,100,4))
+for(i=0,j=2+(m*5|0);i<=j;i++)B(0,i*100/j,0,100,4,100)
+if(g<.8||c!=8)B(-46,50,0,6,100,100)
+if(c!=8){B(48,50,0,5,98,98);for(i=0;i<j;i++)B(52,(i+.5)*100/j,0,8,4,21)}
+else if(t)B(0,50,0,98,99,4)
+break
+case 9:case 14:case 28:
+h=c==14?95:r(80,43)
+if(c==28&&q){C(0,50,0,100,100,100,E);break}
+i=c==9?r(.55,.19):c==14?.97:r(.96,.5)
+C(0,50,0,100,100,100,[0,.9,.03,1,h/100,1,.3+.7*h/100,i,1,i])
+break
+case 11:case 52:case 16:case 36:
+if(c==36){
+A(i=>B(34*i,27,0,31,54,31,n,1))
+C(-4,44,0,47,r(42,60),54,E)
+B(8,64,0,27,25,r(44,79),8,0,E)
+B(-22,67,0,43,10,51,8)
+B(-18,28,0,33,9,27)
+B(33,65,0,6,81,16,4,0,undefined,-12)
+B(20,r(95,110),0,6,5,100)
+break}
+A(i=>W(31*i,21,16,42,c==16?42:37))
+if(c==16){
+B(0,36,0,100,r(58,37),98,4,0,[0,.84,.4,1,1,.94])
+B(r(1,-12),69,0,r(82,51),64,88,4,0,[0,1,.45,.9,1,.59])
+}else {B(0,55,0,100,89,97,4,0,[0,.94,.2,1,.8,1,1,c==11?.96:.79])
+if(c==52){B(0,19,0,84,21,81)
+if(q)B(29,99,0,8,34,24)}}
+break
+case 13:
+h=r(87,29);B(-25,46,0,h,88,100,4,0,[0,.93,.18,1,.87,1,1,.89])
+B(-24,89,0,27,21,31)
+B(h/2-11,44,r(17,-20),40,r(88,50),r(67,39),n,2,[0,.89,.66,1,.69,.94,1,.99])
+break
+case 15:case 27:
+if(c==15&&(Y>4150||m<.07)){C(0,52,0,47,96);C(0,92,0,100,15);break}
+i=c==15
+C(i?-12:0,50,0,i?74:99,100,100,[.94,.21,.74,.66,.43,.9,0,.91,0,1,.48,.97,.82,.71,1,.29])
+if(i){C(34,3,0,r(36,51),r(3,9),r(71,98));C(39,4,0,23,5,53)}
+else {if(g<.8)B(r(13,38),r(17,58),0,51,31,89,8,0,P);A(i=>B(-9,25,43*i,45,55,11,8,1))}
+break
+case 6:case 18:case 47:
+i=c==47||c==18&&Z>6000
+h=c==6&&(Y<970||g<.37)?94:r(58,37)
+B(0,h,0,100,i?31:10,100)
+if(h<90){B(-42,85,0,i?25:9,i?43:r(24,52),100,4,0,undefined,-9)
+A(j=>B(-41,67,38*j,8,53,7))}
+if(i||c==18&&q)A(j=>B(0,h+9,43*j,96,i?47:21,14))
+if(i)B(0,23,0,96,34,96)
+else if(c==18&&g<.24){C(0,h/2,0,11,h);B(0,4,0,88,5,8);B(0,4,0,8,5,88)}
+else L(h)
+break
+case 19:
+B(0,50,0,100,100,100,Z>5800&&g<.78?n:4,2)
+B(51,64,0,11,28,3);B(51,50,13,11,4,29)
+break
+case 22:
+B(r(21,-2),60,0,X<300?90:r(54,11),80,100)
+if(X>180){B(0,22,0,23,45,11);C(0,3,0,100,6,39)}
+break
+case 23:
+A(i=>{B(0,24,37*i,100,r(22,62),r(19,63),n,1,P)
+B(0,56,43*i,24,52,6)
+B(0,89,43*i,24,27,6,4,0,undefined,0,-20*i)})
+B(0,100,0,24,6,56)
+if(g<.16)V.forEach(p=>{let a=p[0];p[0]=p[2];p[2]=-a})
+break
+case 24:
+h=r(37,99);C(-38,48,0,r(19,44),96,r(30,89))
+B(0,h,0,100,15,29,n,2)
+C(42,h-9,0,15,25,35)
+B(-38,r(5,50),0,15,10,100,n,1)
+break
+case 26:
+C(0,20,0,100,40,100,[0,.4,.1,.82,.32,1,.63,.68,.77,.86,1,.36])
+i=r(-21,13);B(i,66,0,39,62,15)
+B(i,94,0,41,9,19)
+break
+case 29:
+B(0,22,0,r(40,80),44,100,8,0,P)
+B(r(12,-12),71,0,82,58,r(8,44),4,0,[0,1,.7,.82,1,.05],r(-31,23))
+break
+case 30:case 34:case 51:
+i=c==51
+if(c!=34||q)C(0,4,0,r(50,108),8)
+C(0,42,0,i?84:r(12,42),84,i?84:r(12,42),[0,1,1,i?.42:1])
+C(0,82,0,r(51,112),r(23,61),100,c==30?[0,1,1,r(1,.4)]:E)
+if(!i&&g<.35)V.forEach(p=>p[0]+=(p[1]-42)*.67)
+break
+case 31:
+B(0,4,0,87,8,100)
+B(-42,50,0,5,100,100,4,0,undefined,-r(0,26))
+break
+case 33:
+h=r(24,100);B(0,35,0,r(12,41),70,22)
+B(0,100-h/2,0,100,h,100,q?8:4,2)
+if(q){B(10,90,43,8,24,6);B(19,98,43,22,9,6)}
+break
+case 37:
+H(r(67,77),100,r(1.01,.74))
+B(59,50,0,7,52,9)
+A(i=>B(43,50+i*23,0,38,7,10))
+break
+case 38:
+B(-9,q?71:50,0,q?84:61,q?58:100,100)
+B(23,49,0,44,11,100)
+for(i=-6;i<=6;i++)B(32,54,i*7,15,3,3)
+L(48,11)
+break
+case 39:
+B(0,50,0,100,100,100,q?8:4,0,[0,.53,.25,.91,.5,1,.75,.95,1,.53])
+break
+case 40:case 44:
+i=c==44
+B(-32,36,0,i?15:24,72,98,8,0,P,r(5,19))
+B(-10,75,0,r(53,84),i?31:40,95,8,2)
+B(24,r(74,87),0,74,i?16:29,61,n,2)
+B(-7,45,0,27,9,21);B(4,53,0,5,22,23)
+if(i){B(-72,58,0,58,r(25,67),66,8,2)
+if(q)B(-21,r(97,128),0,42,18,52,n,2)
+if(t)B(-2,37,0,16,41,65)}
+break
+case 45:
+h=r(29,99);B(0,50,0,100,h,h,n,2,[0,.88,.1,1,.82,1,1,.09])
+B(-38,50,0,9,100,5)
+B(-38,50,0,9,5,100)
+break
+case 46:
+B(0,64,0,100,13,100,4,2,[0,.52,.09,1,.9,1,1,.52])
+A(i=>{W(i*31,29,8,53,38);B(i*31,41,0,7,33,78,n,1);B(46*i,78,0,7,22,69,4,0,undefined,5*i)})
+break
+case 49:
+B(0,96,0,100,8,100,q&&X>6500?n:4)
+if(g<.24){C(0,48,0,15,96);C(0,3,0,62,6)}
+else L(95,r(11,4))
+break
+case 53:
+B(0,24,0,100,48,100,4,2,[0,.76,.64,1,1,.18])
+B(-10,52,0,r(27,57),34,69)
+B(0,77,0,5,r(9,139),10)
+break
+case 20:
+B(0,32,0,100,64,100)
+for(i=0;i<5;i++)B(i*17-35,74,0,14,37,92)
+break
+case 42:
+h=r(41,85);B(-5,h/2,0,86,h,100)
+if(q)B(-11,h,0,82,r(16,36),96)
+else B(-44,h,0,6,100-h+35,79,4,0,undefined,-15)
+B(42,10,0,r(14,61),6,67)
+break
+case 17:case 50:case 43:
+B(0,50,0,96,100,100,4,2,[0,.89,.19,1,.86,1,1,.95])
+if(c==43||q)for(i=0;i<5;i++)B(48,12+14*i,0,17,7,71)
+break
+default:
+B(0,50,0,100,100,100)
+if(c==54||c==32){B(49,60,0,14,47,67,n,2);if(c==32)B(50,24,0,13,23,39,n,2)}
+else B(50,76,0,9,7,c==35?43:68)
+if(c==48)A(i=>A(j=>C(i*25,100,j*24,31,9)))
+}
+for(i=0;i<3;i++){
+let a=V.map(p=>p[i]),b=Math.min(...a),l=Math.max(...a)-b
+V.forEach(p=>p[i]=((p[i]-b)/l-.5)*D[i]/Math.max(...D))
+}
+return [V,F]}
+
+return generate})()],[3,8851,0.09477098882198334,(()=>{
+function _G(c,s){
+let e=s,V=[],F=[],r=(a=1,b=0)=>b+(a-b)*((s=Math.imul(s^s>>>15,2246822519)+12345|0)>>>0)/4294967296,A=f=>{let a=s;f(-1);s=a;f(1)},i,j,h=r(72,39),m=r(),g=r(),k=(Math.imul(e,2654435769)>>>0)/4294967296,n=16,q=m<.5,t=g<.5,
+D=[0,1,2].map((_,i)=>{let f='{Nsm6{{Ww{GvvQ{d{hv{v`{_m{kfq{G{vdp{H`{R{kVz{{s{j~{s{sjn{{G{fQ{wY{_Z{~P{ly{{sk{[n{m]l{dsS{QX{_f{FN{VO{Ob{h{f{^{R{Kv{q{rcI{mH{~Ox{Z{fDe{Q{Q]{]N{NW{Wi{i{~{{B{{e{zT{v{y{PM{HG{YQ{PF{QQZ{kPr{I{]kv{Zd{tk{Vd{r{h{_n^s{f{e[{[i{kd{dp{p{Yq{upsF{{bz{Re{RZ{X[{Q[{XW{Xc;{a>{c0{[8{hF{_i{lz{x~{Xn{ea{b<{{O{{F{Q2q{9{nX9{W/{[?{V7{g9{n{mr{lj{gvu{l{rVn{{uvJt{^{xDb{]{wU{n~r{{{u_{Wv{[ch{K{O{syj{Oh{dV{Vly{V{kx{h:{X5{S@{~:{P4{[{qkzt{{ctk{g{yrj{jT{[w{wc{]J{GE{;D{-S{66{;E{;k{dx{xE{E{erW{Wuo{ll{{symb{{i{f{mMg{sq{M{Xc_{D{]d{aP{gQ{Wmq{U{Ww{wG{Ga{au{Aie{df{{ozqe{se{{`L{pV{RG{ZW{bR{ont{n{fr{tj{trdi{{ZcUj{{srW@{xK{dM{{[{nV{jB{{h?{^@{rF{dG{J<{q{d{e{Z^u{wP{Ptf{iS{{om{Zul{y>{PI{RH{a7{P;{Z{E4{U<{@B{mE{P9{CE{<<{KK{CE{XY{CL{MT{1L{AQ{BZ`U{{swVW{oV{ca{i{kdi{W{]s{xe={aZ{{oxXP{cf{vX{9{eH{d6{]8{h@{^R{Tr{rF{F_{`{`{{KE{@:{PH{IA{`P{QA{W[{BE{xS{HQk{nw{zh{lt{kal{'.charCodeAt(c*15+3*(k*5|0)+i);return(f==126?57:f-35)**2*r(1.08,.92)}),[X,Y,Z]=D,
+B=(x,y,z,w,l,d,N=4,a=0,p=[0,1,1,1],u=0,v=0)=>{
+w*=r(1.07,.93);l*=r(1.12,.88);d*=r(1.06,.94)
+for(let e=0;e<p.length;e+=2){
+let h=p[e],r=p[e+1],o=V.length
+for(let i=0;i<N;i++){
+let f=6.28318530718*(i+(N==4?.5:0))/N,R=r*(N==4?.70710678:.5),P=[R*Math.cos(f),h-.5,R*Math.sin(f)]
+V.push([x+w*P[(3-a)%3]+u*h,y+l*P[(4-a)%3],z+d*P[(5-a)%3]+v*h])
+let j=o+i,k=o+(i+1)%N
+if(e)F.push([j-N,j,k],[j-N,k,k-N])
+if(i>1){if(!e)F.push([o,j-1,j]);if(e+2==p.length)F.push([o,j,j-1])}
+}
+}
+},
+C=(x,y,z,w,l,d=w,p)=>B(x,y,z,w,l,d,n,0,p),
+L=(h,w=7)=>A(i=>A(j=>B(i*(46-w/2),h/2,j*(47-w/2),w,h,w))),
+W=(x,y,w,l,z=44)=>A(i=>B(x,y,z*i,w,l,15,n,1)),
+P=[0,.7,.15,.94,.5,1,.85,.94,1,.7],E=[0,.32,.2,.84,.5,1,.8,.84,1,.32],
+H=(w=100,l=100,p=.78)=>C(0,l/2,0,w,l,100,[0,p,.9,1,1,1,1,.96,.9,.96,.07,p*.91])
+if(c==9||c==14||c==10)D[0]=D[2]=(X+Z)/2
+switch(c){
+case 0:
+i=r(36,-3);h=r(59,30)
+B(0,33,0,100,h,r(16,8),n,2,[0,.18,.24,.95,.84,1,.97,.62,1,.15])
+A(j=>{
+B(3-i*(1-j)/2,29,j*25,r(27,19),8,51,4,1,[0,j>0?1:.27,1,j>0?.27:1],-i*j)
+B(-39,44,j*9,10,5,19)
+if(q)B(2,19,j*15,13,26,7,8,2)})
+B(-36,67,0,12,64,2,4,0,[0,1,1,.35],-10)
+break
+case 1:case 3:case 4:case 10:case 41:
+if(c==4&&q||c==3&&t||c==1&&g<.3)n=4
+if(c==10){i=r(.38,.88)
+C(0,50,0,100,100,100,[0,i,.23,(1+i)/2,.56,.93,1,1,1,.93,.6,.87,.12,i*.91]);break}
+if(c==1&&q)C(0,50,0,100,100)
+else {h=c==3&&q?55:100;H(100,h,r(1,.61));if(h<80){A(i=>B(0,77,46*i,5,48,4));B(0,98,0,5,5,98)}}
+break
+case 2:
+h=r(40,93);B(0,h/2,0,100,h,100,q?4:8,0,P)
+A(i=>B(0,48+h/2,i*29,11,116-h,5))
+B(0,99,0,11,4,61)
+break
+case 5:
+B(0,28,0,100,29,100)
+B(-47,50,0,6,100,100);L(31)
+if(q){B(0,83,0,100,20,100);A(i=>B(42,46,42*i,6,93,6))}
+else B(47,32,0,5,64,100)
+B(-30,51,0,25,14,86,8,0,P)
+break
+case 7:
+B(0,40,0,86,80,86,q?4:n)
+B(48,30,0,27,5,14,n,2)
+B(0,88,0,100,32,100,q?4:8,0,[0,1,1,.1])
+B(42,52,0,5,22,21,n,2)
+break
+case 8:case 12:case 25:
+A(i=>B(0,50,i*48,100,100,4))
+for(i=0,j=2+(m*5|0);i<=j;i++)B(0,i*100/j,0,100,4,100)
+if(g<.8||c!=8)B(-46,50,0,6,100,100)
+if(c!=8){B(48,50,0,5,98,98);for(i=0;i<j;i++)B(52,(i+.5)*100/j,0,8,4,21)}
+else if(t)B(0,50,0,98,99,4)
+break
+case 9:case 14:case 28:
+h=c==14?95:r(80,43)
+if(c==28&&q){C(0,50,0,100,100,100,E);break}
+i=c==9?r(.55,.19):c==14?.97:r(.96,.5)
+C(0,50,0,100,100,100,[0,.9,.03,1,h/100,1,.3+.7*h/100,i,1,i])
+break
+case 11:case 52:case 16:case 36:
+if(c==36){
+A(i=>B(34*i,27,0,31,54,31,n,1))
+C(-4,44,0,47,r(42,60),54,E)
+B(8,64,0,27,25,r(44,79),8,0,E)
+B(-22,67,0,43,10,51,8)
+B(-18,28,0,33,9,27)
+B(33,65,0,6,81,16,4,0,undefined,-12)
+B(20,r(95,110),0,6,5,100)
+break}
+A(i=>W(31*i,21,16,42,c==16?42:37))
+if(c==16){
+B(0,36,0,100,r(58,37),98,4,0,[0,.84,.4,1,1,.94])
+B(r(1,-12),69,0,r(82,51),64,88,4,0,[0,1,.45,.9,1,.59])
+}else {B(0,55,0,100,89,97,4,0,[0,.94,.2,1,.8,1,1,c==11?.96:.79])
+if(c==52){B(0,19,0,84,21,81)
+if(q)B(29,99,0,8,34,24)}}
+break
+case 13:
+h=r(87,29);B(-25,46,0,h,88,100,4,0,[0,.93,.18,1,.87,1,1,.89])
+B(-24,89,0,27,21,31)
+B(h/2-11,44,r(17,-20),40,r(88,50),r(67,39),n,2,[0,.89,.66,1,.69,.94,1,.99])
+break
+case 15:case 27:
+if(c==15&&(Y>4150||m<.07)){C(0,52,0,47,96);C(0,92,0,100,15);break}
+i=c==15
+C(i?-12:0,50,0,i?74:99,100,100,[.94,.21,.74,.66,.43,.9,0,.91,0,1,.48,.97,.82,.71,1,.29])
+if(i){C(34,3,0,r(36,51),r(3,9),r(71,98));C(39,4,0,23,5,53)}
+else {if(g<.8)B(r(13,38),r(17,58),0,51,31,89,8,0,P);A(i=>B(-9,25,43*i,45,55,11,8,1))}
+break
+case 6:case 18:case 47:
+i=c==47||c==18&&Z>6000
+h=c==6&&(Y<970||g<.37)?94:r(58,37)
+B(0,h,0,100,i?31:10,100)
+if(h<90){B(-42,85,0,i?25:9,i?43:r(24,52),100,4,0,undefined,-9)
+A(j=>B(-41,67,38*j,8,53,7))}
+if(i||c==18&&q)A(j=>B(0,h+9,43*j,96,i?47:21,14))
+if(i)B(0,23,0,96,34,96)
+else if(c==18&&g<.24){C(0,h/2,0,11,h);B(0,4,0,88,5,8);B(0,4,0,8,5,88)}
+else L(h)
+break
+case 19:
+B(0,50,0,100,100,100,Z>5800&&g<.78?n:4,2)
+B(51,64,0,11,28,3);B(51,50,13,11,4,29)
+break
+case 22:
+B(r(21,-2),60,0,X<300?90:r(54,11),80,100)
+if(X>180){B(0,22,0,23,45,11);C(0,3,0,100,6,39)}
+break
+case 23:
+A(i=>{B(0,24,37*i,100,r(22,62),r(19,63),n,1,P)
+B(0,56,43*i,24,52,6)
+B(0,89,43*i,24,27,6,4,0,undefined,0,-20*i)})
+B(0,100,0,24,6,56)
+if(g<.16)V.forEach(p=>{let a=p[0];p[0]=p[2];p[2]=-a})
+break
+case 24:
+h=r(37,99);C(-38,48,0,r(19,44),96,r(30,89))
+B(0,h,0,100,15,29,n,2)
+C(42,h-9,0,15,25,35)
+B(-38,r(5,50),0,15,10,100,n,1)
+break
+case 26:
+C(0,20,0,100,40,100,[0,.4,.1,.82,.32,1,.63,.68,.77,.86,1,.36])
+i=r(-21,13);B(i,66,0,39,62,15)
+B(i,94,0,41,9,19)
+break
+case 29:
+B(0,22,0,r(40,80),44,100,8,0,P)
+B(r(12,-12),71,0,82,58,r(8,44),4,0,[0,1,.7,.82,1,.05],r(-31,23))
+break
+case 30:case 34:case 51:
+i=c==51
+if(c!=34||q)C(0,4,0,r(50,108),8)
+C(0,42,0,i?84:r(12,42),84,i?84:r(12,42),[0,1,1,i?.42:1])
+C(0,82,0,r(51,112),r(23,61),100,c==30?[0,1,1,r(1,.4)]:E)
+if(!i&&g<.35)V.forEach(p=>p[0]+=(p[1]-42)*.67)
+break
+case 31:
+B(0,4,0,87,8,100)
+B(-42,50,0,5,100,100,4,0,undefined,-r(0,26))
+break
+case 33:
+h=r(24,100);B(0,35,0,r(12,41),70,22)
+B(0,100-h/2,0,100,h,100,q?8:4,2)
+if(q){B(10,90,43,8,24,6);B(19,98,43,22,9,6)}
+break
+case 37:
+H(r(67,77),100,r(1.01,.74))
+B(59,50,0,7,52,9)
+A(i=>B(43,50+i*23,0,38,7,10))
+break
+case 38:
+B(-9,q?71:50,0,q?84:61,q?58:100,100)
+B(23,49,0,44,11,100)
+for(i=-6;i<=6;i++)B(32,54,i*7,15,3,3)
+L(48,11)
+break
+case 39:
+B(0,50,0,100,100,100,q?8:4,0,[0,.53,.25,.91,.5,1,.75,.95,1,.53])
+break
+case 40:case 44:
+i=c==44
+B(-32,36,0,i?15:24,72,98,8,0,P,r(5,19))
+B(-10,75,0,r(53,84),i?31:40,95,8,2)
+B(24,r(74,87),0,74,i?16:29,61,n,2)
+B(-7,45,0,27,9,21);B(4,53,0,5,22,23)
+if(i){B(-72,58,0,58,r(25,67),66,8,2)
+if(q)B(-21,r(97,128),0,42,18,52,n,2)
+if(t)B(-2,37,0,16,41,65)}
+break
+case 45:
+h=r(29,99);B(0,50,0,100,h,h,n,2,[0,.88,.1,1,.82,1,1,.09])
+B(-38,50,0,9,100,5)
+B(-38,50,0,9,5,100)
+break
+case 46:
+B(0,64,0,100,13,100,4,2,[0,.52,.09,1,.9,1,1,.52])
+A(i=>{W(i*31,29,8,53,38);B(i*31,41,0,7,33,78,n,1);B(46*i,78,0,7,22,69,4,0,undefined,5*i)})
+break
+case 49:
+B(0,96,0,100,8,100,q&&X>6500?n:4)
+if(g<.24){C(0,48,0,15,96);C(0,3,0,62,6)}
+else L(95,r(11,4))
+break
+case 53:
+B(0,24,0,100,48,100,4,2,[0,.76,.64,1,1,.18])
+B(-10,52,0,r(27,57),34,69)
+B(0,77,0,5,r(9,139),10)
+break
+case 20:
+B(0,32,0,100,64,100)
+for(i=0;i<5;i++)B(i*17-35,74,0,14,37,92)
+break
+case 42:
+h=r(41,85);B(-5,h/2,0,86,h,100)
+if(q)B(-11,h,0,82,r(16,36),96)
+else B(-44,h,0,6,100-h+35,79,4,0,undefined,-15)
+B(42,10,0,r(14,61),6,67)
+break
+case 17:case 50:case 43:
+B(0,50,0,96,100,100,4,2,[0,.89,.19,1,.86,1,1,.95])
+if(c==43||q)for(i=0;i<5;i++)B(48,12+14*i,0,17,7,71)
+break
+default:
+B(0,50,0,100,100,100)
+if(c==54||c==32){B(49,60,0,14,47,67,n,2);if(c==32)B(50,24,0,13,23,39,n,2)}
+else B(50,76,0,9,7,c==35?43:68)
+if(c==48)A(i=>A(j=>C(i*25,100,j*24,31,9)))
+}
+for(i=0;i<3;i++){
+let a=V.map(p=>p[i]),b=Math.min(...a),l=Math.max(...a)-b
+V.forEach(p=>p[i]=((p[i]-b)/l-.5)*D[i]/Math.max(...D))
+}
+return [V,F]}
+
+function generate(c,s){let [v,f]=_G(c,s),m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'0l<0<oloccl?<_???0`0<h03l<??0??o0<0<?3n?0W0<<gS\\3ol<1Ol_<?S4`?06l2o;0_<00\\0ll?0g`\\?clg<<330o<<3ol0l03<o<`?lk3N'.charCodeAt(c*2+i)-48,n=0
+for(let j=0;j<3;j++){
+let k=i=>g(i)>>2*j&3,h=m.max(...v.map(p=>p[j])),a=[1,.87,1.15,m.exp(.37*r())][k(0)],b=[0,-.22,.22,.55*r()][k(1)]
+n=m.max(n,a*h)
+for(let p of v){let x=p[j];p[j]=a*(x+b*(h-m.abs(x))*(j==2?x/h:1))}
+}
+return [v.map(p=>p.map(x=>x/n/2)),f]}
+
+return generate})()]]],
+["B",true,[[0,8304,0.1108772722157565,(()=>{
+function generate(c,s){
+let j=(s&7)*2+c*16,V=[],F=[],R=()=>((s=Math.imul(s^s>>>16,1540483477)+137|0)>>>0)/4294967296
+R();R()
+let G=(x,y,z,w,h,d,n,r,a,b)=>{
+let m=V.length
+for(let k=0;k<r.length;k+=2){
+for(let i=0;i<n;i++){
+let t=(i+.5)*(2*Math.PI)/n,u=r[k+1]/2/Math.cos(Math.PI/n),p=Math.cos(t)*u,q=Math.sin(t)*u,l=r[k]
+V.push([x+(a==1?w*l:a? w*q:w*p)+b*l,y+(a==1?h*q:a?h*p:h*l),z+(a==1?d*p:a?d*l:d*q)])
+}
+for(let i=m;i<m+n;i++){
+let j=m+(i-m+1)%n
+if(k<r.length-2)F.push([i,i+n,j],[j,i+n,j+n])
+if(i>m&&i<m+n-1){if(!k)F.push([m,i,j]);if(k==r.length-2)F.push([m,j,i])}
+}
+m+=n
+}
+},A=(x,y,z,w,h,d,n=4,r=1,a=0,b=0)=>G(x,y,z,w,h,d,n,[-.5,1,.5,r],a,b),
+E=(p,n=12,x=0,w=1,d=1)=>G(x,0,0,w,1,d,n,p,0,0),D=(x,y,z,w,h,d=w,r=1)=>A(x,y,z,w,h,d,12,r),
+B=(w=100,h=100,d=100,n)=>A(0,0,0,w,h,d,n),
+P=f=>{f(1);f(-1)},L=(y,h,w=9,x=42,z=42)=>P(i=>P(j=>A(i*x,y,j*z,w,h,w))),
+W=(x,y,w,h,d,z=0)=>P(i=>A(x,y,i*z,w,h,d,12,1,2)),
+H=(x,y,w,h,d,r=1)=>A(x,y,0,w,h,d,12,r,1),
+J=(y,w,h,r)=>D(0,y,0,w,h,w,r),
+I=(y,h,w=100,d=100)=>A(0,y,0,w,h,d),
+U=R(),v=R(),o=U<.45,N=o?4:12,t=2*R()-1,q=2*R()-1,K=(z,y=0)=>z+t*y
+switch(c){
+case 0:
+let h=K(38,15),u=K(-16,8)
+G(0,u,0,1,h/100,1,12,[-50,5,-20,15,32,15,46,11,50,3],1,0)
+P(i=>{A(3+8*q,u-2,i*27,i>0?34:12,i>0?8:48/17,46,4,i>0?6/17:17/6,2,(-17+9*q)*i)
+A(-37,u+4,i*11,15,5,22)})
+A(-41,u+17,0,19,K(44,12),4,4,.3,0,-11)
+if(v<.68)P(i=>A(6,u-10,18*i,21,15,7,12,1,1))
+if(o)A(3,u-16,0,6,26,3)
+break
+case 2: E([-50,82,-40,100,K(9,18),94,K(16,18),72],N);if(o)A(-41,-11,0,23,37,60,8);P(i=>A(0,21,i*22,15,59,6));I(48,5,15,48);break
+case 3:case 1:case 4:case 10:case 41:
+let l=c==10?16:c==4||c==3?v<.42?4:8:c==41?12:N,a=(c==10?39:80)+q*15
+if(c==3&&U<.29){
+E([-50,72,11,100,11,91,-43,67],l)
+P(i=>A(0,28,i*46,8,41,7));I(48,6,8,94)
+}else if(c==1&&v<.4)B(100,100,100,N)
+else if(c==10&&v<.33)E([-50,67,-21,73,50,100,50,91,-18,66,-40,65],16)
+else if(c==10)E([-50,a,-39,60,0,89,50,100,50,94,2,83,-31,56,-42,a-4],16)
+else E([-50,a,-26,a*.52+48,50,100,50,91,-22,a*.52+39,-42,a-4],l)
+break
+case 5:I(K(-11,11),K(46,-16));if(v<.73)A(-46,0,0,8,100,100)
+P(i=>A(-25,K(15,3),i*23,30,11,40,8));L(-33,34);break
+case 6:case 18:
+let f=c==6&&v<.25?41:K(-4,13)
+I(f,K(11,5))
+if(c==18&&U<.26){J(-48,81,5);J((f-50)/2,16,f+50)}else L((f-52)/2,f+49,c==6?9:K(10,5),37,39)
+if(f<40)A(-39,(f+50)/2,0,K(12,6),50-f,K(86,13),4,1,0,-9+8*q)
+if(c==18&&v<.38)P(i=>A(0,f+11,i*45,81,24,9))
+break
+case 7:A(-7,-7,0,75,86,80,N);A(-7,33,0,94,36,100,N,.14);H(39,-16,22,8,8);if(v<.5)A(0,-42,0,100,8,96);break
+case 8:P(i=>A(0,0,48*i,100,100,4))
+for(let i=-48;i<50;i+=24)I(i,4)
+if(o)A(-48,0,0,4,100,100);break
+case 9:case 28:
+if(c==9)E([-50,83,-46,100,K(5,21),100,K(22,13),40+19*q,50,40+19*q])
+else E([-50,56,-36,87,K(4,16),100,34,63+18*q,50,70+17*q])
+break
+case 11:case 52:A(0,6,0,100,88,97);P(i=>W(i*34,K(-38,6),11,24,21,39));if(c==52)I(-30,11,96,92);break
+case 13:A(K(-18,9),-6,0,K(64,18),88,100,v<.2?8:4);H(K(28,9),-5,K(45,-18),72+16*q,55+22*q);if(o)A(-22,39,6,33,18,33);break
+case 14:E([-50,89,-45,100,43,100,48,91,50,93],16);break
+case 15:let z=v<.18?-1:1;E([-47,94,9,92,36,68,49,38,40,32,31,61,5,86,-47,87],16,K(16,9)*z,.75,1);A(-21*z,K(-37,8),0,K(51,18),7,74,12);break
+case 16:E([-40,86,-31,100,-5,99,6,90],4);A(K(-5,6),K(21,6),0,K(60,14),K(40,12),85,4,.71+q*.14,0,-5)
+P(i=>W(i*K(32,3),-32,16,36,19,41));I(-23,10,89,87);P(i=>A(9,1,i*51,5,7,8));break
+case 19:if(o)H(0,0,100,100,100);else B();break
+case 20:I(-16,65);I(26,46,87,95);break
+case 22:A(K(9,9),10,0,K(44,19),80,100,4,1,0,q*14);if(v<.77){I(-25,42,26,12);I(-47,6,100,50)};break
+case 23:P(i=>{A(0,6,35*i,K(27,10),65,7,4,1,0,18*q);A(9*q,36,i*29,20,12,23);A(0,K(-24,14),i*33,100,51+17*q,K(34,9),12,1,2)})
+A(9*q,40,0,20,8,81);break
+case 24:D(-29,-46,0,35,8,K(44,17));D(-34,-4,0,K(24,9),92,25);H(4,K(30,10),77,13,19);D(40,K(21,10),0,17,24+17*q,19)
+if(o){P(i=>D(-27,-31,i*40,20,27,19));A(-28,-44,0,18,6,87)};break
+case 26:E([-50,51,-42,100,-28,93,-22,75,-12,80,K(-1,5),50],12,0,.86);I(23,58,38,10);I(44,12,53,13);A(32,-28,0,19,23,44,8);break
+case 27:E([K(-24,14),84,-6,100,19,92,39,70,50,39,43,32,35,60,14,87,-6,92,K(-24,14),76]);if(o)A(-21,-32,0,49,39,79,8);if(v<.65)H(37,K(-1,9),28,19,48);break
+case 29:I(-32,36,71,100);A(0,12,0,100,63,35,4,.77);A(0,45,0,77,10,27,4,.1,0,-33);break
+case 30:case 34:if(c==34&&o)E([-50,32,6,50,13,88,35,100,50,51]);else{J(-46,K(81,19),10);J(-4,K(16,8),84);J(29,K(77,-23),41+21*q,c==34?1:.53)};break
+case 31:I(-47,6);A(K(-56,13),1,0,6,98,100,4,1,0,K(-26,26));break
+case 33:A(0,K(22,16),0,100,K(56,-32),100,v<.5?4:8);I(K(-26,16),K(48,32),K(36,-22),K(31,-19));break
+case 36:P(i=>W(K(34,3)*i,-20,K(31,-4),61-8*t,31+12*q));A(-4,-4,0,K(46,12),58,60,8)
+A(-14,22,0,62,17,55);A(24,10,0,7,74,21,4,1,0,-21);H(5,12,30,32,44);I(-20,13,55,43);A(14,46,0,5,6,100);A(-20,6,0,K(32,8),31,63,8);break
+case 37:E([-50,K(88,11),50,100,50,89,-44,K(77,11)],16,K(-12,4),K(.75,.08));P(i=>A(K(31,5),i*(25+9*q),0,K(37,-7),8,9));A(46,0,0,7,53+18*q,10);break
+case 38:A(-21,K(13,12),0,57,K(72,-24),100);A(22,K(7,12),0,55,14,97);L(K(-21,6),K(58,12),7);A(20,K(15,12),0,43,6,92);break
+case 39:E([-50,57,-38,85,0,100,38,85,50,57],o?4:8);break
+case 40:I(K(32,4),K(36,-8),100,72+21*q);A(-29,-13,0,K(23,4),75,100,4,1,0,12);A(-7,5,0,27,5,16);A(5,11,0,4,15,15);H(-1,22,50,29,72);break
+case 42:I(K(-19,9),K(62,18));A(K(-9,9),K(30,9),0,K(69,20),K(40,-18),88);break
+case 44:A(-18,8,0,64,37,65);H(30,18,40,17,38);A(-8,-27,0,K(12,5),46,78);if(o){H(-3,39,33,20,100);A(-3,27,0,12,9,34)};break
+case 45:H(-9,0,81,K(68,21),K(68,21));H(41,0,18,K(68,21),K(68,21),.1);H(-44,0,12,81,81,.8);P(i=>A(-35,0,i*37,23,13,31,4,.82,2));break
+case 46:I(4,15,83,100);P(i=>{W(i*32,-28,7,43,14,34);A(i*42,K(17,7),0,16,K(25,14),89,4,1,0,11*i);A(i*32,-16,0,6,32,67)});break
+case 47:I(-22,K(47,11));A(-35,17,0,K(30,8),66,99);P(i=>A(6,q*14,i*43,89,49,14));break
+case 49:I(45,10,100,100,U<.2?12:4);if(v<.18){J(-3,14,92);J(-47,62,6)}else L(-5,90,6+10*v,U<.2?31:41,U<.2?31:41)
+break
+case 51:A(0,-10,0,92,80,92,N,K(.71,.24));A(0,39,0,85,22,85,N,.2);A(0,-44,0,100,12,100,N);break
+case 53:A(0,-21,0,86,58,52,4,1.32,0,8);A(-8,16,0,K(45,19),26,68);if(v<.4)I(72,116,3,5);else A(-11,39,0,23,19,33);break
+case 12:case 25:
+B()
+for(let i=-34;i<=35;i+=34)A(53,i,0,7,5,34)
+break
+case 17:case 50:case 43:
+B();if(v<.43)A(51,5,0,5,62,76);else H(51,-36,6,8,16)
+if(c==43)for(let i=-37;i<39;i+=13)A(55,i,0,12,4,48)
+break
+case 21:case 35:case 54:
+B()
+if(c==54){H(52,-5,8,65,68);A(50,36,0,6,13,95)}
+else if(c==21)A(53,31,0,9,6,64);else A(53,0,34,10,71,5)
+break
+case 48:
+B();if(o)A(-45,50,0,10,33,100)
+P(i=>P(j=>D(i*24,52,j*24,34,6)))
+break
+case 32:B();P(i=>H(50,i*23,8,42,65));break
+default:B()
+}
+let m=0,C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+for(let i=0;i<3;i++){
+let a=V.map(p=>p[i]),l=Math.min(...a),h=Math.max(...a),b=(i+2-(X/2500|0))%3,d=(b==2?50:1+(b?X%50:(X/50|0)%50))*(.947+R()*.106)
+m=Math.max(m,d)
+V.forEach(p=>p[i]=(p[i]-(h+l)/2)*d/(h-l))
+}
+return [V.map(p=>p.map(x=>x/m)),F]
+}
+
+return generate})()],[2,8808,0.09282074435190721,(()=>{
+function _G(c,s){
+let j=(s&7)*2+c*16,V=[],F=[],R=()=>((s=Math.imul(s^s>>>16,1540483477)+137|0)>>>0)/4294967296
+R();R()
+let G=(x,y,z,w,h,d,n,r,a,b)=>{
+let m=V.length
+for(let k=0;k<r.length;k+=2){
+for(let i=0;i<n;i++){
+let t=(i+.5)*(2*Math.PI)/n,u=r[k+1]/2/Math.cos(Math.PI/n),p=Math.cos(t)*u,q=Math.sin(t)*u,l=r[k]
+V.push([x+(a==1?w*l:a? w*q:w*p)+b*l,y+(a==1?h*q:a?h*p:h*l),z+(a==1?d*p:a?d*l:d*q)])
+}
+for(let i=m;i<m+n;i++){
+let j=m+(i-m+1)%n
+if(k<r.length-2)F.push([i,i+n,j],[j,i+n,j+n])
+if(i>m&&i<m+n-1){if(!k)F.push([m,i,j]);if(k==r.length-2)F.push([m,j,i])}
+}
+m+=n
+}
+},A=(x,y,z,w,h,d,n=4,r=1,a=0,b=0)=>G(x,y,z,w,h,d,n,[-.5,1,.5,r],a,b),
+E=(p,n=12,x=0,w=1,d=1)=>G(x,0,0,w,1,d,n,p,0,0),D=(x,y,z,w,h,d=w,r=1)=>A(x,y,z,w,h,d,12,r),
+B=(w=100,h=100,d=100,n)=>A(0,0,0,w,h,d,n),
+P=f=>{f(1);f(-1)},L=(y,h,w=9,x=42,z=42)=>P(i=>P(j=>A(i*x,y,j*z,w,h,w))),
+W=(x,y,w,h,d,z=0)=>P(i=>A(x,y,i*z,w,h,d,12,1,2)),
+H=(x,y,w,h,d,r=1)=>A(x,y,0,w,h,d,12,r,1),
+J=(y,w,h,r)=>D(0,y,0,w,h,w,r),
+I=(y,h,w=100,d=100)=>A(0,y,0,w,h,d),
+U=R(),v=R(),o=U<.45,N=o?4:12,t=2*R()-1,q=2*R()-1,K=(z,y=0)=>z+t*y
+switch(c){
+case 0:
+let h=K(38,15),u=K(-16,8)
+G(0,u,0,1,h/100,1,12,[-50,5,-20,15,32,15,46,11,50,3],1,0)
+P(i=>{A(3+8*q,u-2,i*27,i>0?34:12,i>0?8:48/17,46,4,i>0?6/17:17/6,2,(-17+9*q)*i)
+A(-37,u+4,i*11,15,5,22)})
+A(-41,u+17,0,19,K(44,12),4,4,.3,0,-11)
+if(v<.68)P(i=>A(6,u-10,18*i,21,15,7,12,1,1))
+if(o)A(3,u-16,0,6,26,3)
+break
+case 2: E([-50,82,-40,100,K(9,18),94,K(16,18),72],N);if(o)A(-41,-11,0,23,37,60,8);P(i=>A(0,21,i*22,15,59,6));I(48,5,15,48);break
+case 3:case 1:case 4:case 10:case 41:
+let l=c==10?16:c==4||c==3?v<.42?4:8:c==41?12:N,a=(c==10?39:80)+q*15
+if(c==3&&U<.29){
+E([-50,72,11,100,11,91,-43,67],l)
+P(i=>A(0,28,i*46,8,41,7));I(48,6,8,94)
+}else if(c==1&&v<.4)B(100,100,100,N)
+else if(c==10&&v<.33)E([-50,67,-21,73,50,100,50,91,-18,66,-40,65],16)
+else if(c==10)E([-50,a,-39,60,0,89,50,100,50,94,2,83,-31,56,-42,a-4],16)
+else E([-50,a,-26,a*.52+48,50,100,50,91,-22,a*.52+39,-42,a-4],l)
+break
+case 5:I(K(-11,11),K(46,-16));if(v<.73)A(-46,0,0,8,100,100)
+P(i=>A(-25,K(15,3),i*23,30,11,40,8));L(-33,34);break
+case 6:case 18:
+let f=c==6&&v<.25?41:K(-4,13)
+I(f,K(11,5))
+if(c==18&&U<.26){J(-48,81,5);J((f-50)/2,16,f+50)}else L((f-52)/2,f+49,c==6?9:K(10,5),37,39)
+if(f<40)A(-39,(f+50)/2,0,K(12,6),50-f,K(86,13),4,1,0,-9+8*q)
+if(c==18&&v<.38)P(i=>A(0,f+11,i*45,81,24,9))
+break
+case 7:A(-7,-7,0,75,86,80,N);A(-7,33,0,94,36,100,N,.14);H(39,-16,22,8,8);if(v<.5)A(0,-42,0,100,8,96);break
+case 8:P(i=>A(0,0,48*i,100,100,4))
+for(let i=-48;i<50;i+=24)I(i,4)
+if(o)A(-48,0,0,4,100,100);break
+case 9:case 28:
+if(c==9)E([-50,83,-46,100,K(5,21),100,K(22,13),40+19*q,50,40+19*q])
+else E([-50,56,-36,87,K(4,16),100,34,63+18*q,50,70+17*q])
+break
+case 11:case 52:A(0,6,0,100,88,97);P(i=>W(i*34,K(-38,6),11,24,21,39));if(c==52)I(-30,11,96,92);break
+case 13:A(K(-18,9),-6,0,K(64,18),88,100,v<.2?8:4);H(K(28,9),-5,K(45,-18),72+16*q,55+22*q);if(o)A(-22,39,6,33,18,33);break
+case 14:E([-50,89,-45,100,43,100,48,91,50,93],16);break
+case 15:let z=v<.18?-1:1;E([-47,94,9,92,36,68,49,38,40,32,31,61,5,86,-47,87],16,K(16,9)*z,.75,1);A(-21*z,K(-37,8),0,K(51,18),7,74,12);break
+case 16:E([-40,86,-31,100,-5,99,6,90],4);A(K(-5,6),K(21,6),0,K(60,14),K(40,12),85,4,.71+q*.14,0,-5)
+P(i=>W(i*K(32,3),-32,16,36,19,41));I(-23,10,89,87);P(i=>A(9,1,i*51,5,7,8));break
+case 19:if(o)H(0,0,100,100,100);else B();break
+case 20:I(-16,65);I(26,46,87,95);break
+case 22:A(K(9,9),10,0,K(44,19),80,100,4,1,0,q*14);if(v<.77){I(-25,42,26,12);I(-47,6,100,50)};break
+case 23:P(i=>{A(0,6,35*i,K(27,10),65,7,4,1,0,18*q);A(9*q,36,i*29,20,12,23);A(0,K(-24,14),i*33,100,51+17*q,K(34,9),12,1,2)})
+A(9*q,40,0,20,8,81);break
+case 24:D(-29,-46,0,35,8,K(44,17));D(-34,-4,0,K(24,9),92,25);H(4,K(30,10),77,13,19);D(40,K(21,10),0,17,24+17*q,19)
+if(o){P(i=>D(-27,-31,i*40,20,27,19));A(-28,-44,0,18,6,87)};break
+case 26:E([-50,51,-42,100,-28,93,-22,75,-12,80,K(-1,5),50],12,0,.86);I(23,58,38,10);I(44,12,53,13);A(32,-28,0,19,23,44,8);break
+case 27:E([K(-24,14),84,-6,100,19,92,39,70,50,39,43,32,35,60,14,87,-6,92,K(-24,14),76]);if(o)A(-21,-32,0,49,39,79,8);if(v<.65)H(37,K(-1,9),28,19,48);break
+case 29:I(-32,36,71,100);A(0,12,0,100,63,35,4,.77);A(0,45,0,77,10,27,4,.1,0,-33);break
+case 30:case 34:if(c==34&&o)E([-50,32,6,50,13,88,35,100,50,51]);else{J(-46,K(81,19),10);J(-4,K(16,8),84);J(29,K(77,-23),41+21*q,c==34?1:.53)};break
+case 31:I(-47,6);A(K(-56,13),1,0,6,98,100,4,1,0,K(-26,26));break
+case 33:A(0,K(22,16),0,100,K(56,-32),100,v<.5?4:8);I(K(-26,16),K(48,32),K(36,-22),K(31,-19));break
+case 36:P(i=>W(K(34,3)*i,-20,K(31,-4),61-8*t,31+12*q));A(-4,-4,0,K(46,12),58,60,8)
+A(-14,22,0,62,17,55);A(24,10,0,7,74,21,4,1,0,-21);H(5,12,30,32,44);I(-20,13,55,43);A(14,46,0,5,6,100);A(-20,6,0,K(32,8),31,63,8);break
+case 37:E([-50,K(88,11),50,100,50,89,-44,K(77,11)],16,K(-12,4),K(.75,.08));P(i=>A(K(31,5),i*(25+9*q),0,K(37,-7),8,9));A(46,0,0,7,53+18*q,10);break
+case 38:A(-21,K(13,12),0,57,K(72,-24),100);A(22,K(7,12),0,55,14,97);L(K(-21,6),K(58,12),7);A(20,K(15,12),0,43,6,92);break
+case 39:E([-50,57,-38,85,0,100,38,85,50,57],o?4:8);break
+case 40:I(K(32,4),K(36,-8),100,72+21*q);A(-29,-13,0,K(23,4),75,100,4,1,0,12);A(-7,5,0,27,5,16);A(5,11,0,4,15,15);H(-1,22,50,29,72);break
+case 42:I(K(-19,9),K(62,18));A(K(-9,9),K(30,9),0,K(69,20),K(40,-18),88);break
+case 44:A(-18,8,0,64,37,65);H(30,18,40,17,38);A(-8,-27,0,K(12,5),46,78);if(o){H(-3,39,33,20,100);A(-3,27,0,12,9,34)};break
+case 45:H(-9,0,81,K(68,21),K(68,21));H(41,0,18,K(68,21),K(68,21),.1);H(-44,0,12,81,81,.8);P(i=>A(-35,0,i*37,23,13,31,4,.82,2));break
+case 46:I(4,15,83,100);P(i=>{W(i*32,-28,7,43,14,34);A(i*42,K(17,7),0,16,K(25,14),89,4,1,0,11*i);A(i*32,-16,0,6,32,67)});break
+case 47:I(-22,K(47,11));A(-35,17,0,K(30,8),66,99);P(i=>A(6,q*14,i*43,89,49,14));break
+case 49:I(45,10,100,100,U<.2?12:4);if(v<.18){J(-3,14,92);J(-47,62,6)}else L(-5,90,6+10*v,U<.2?31:41,U<.2?31:41)
+break
+case 51:A(0,-10,0,92,80,92,N,K(.71,.24));A(0,39,0,85,22,85,N,.2);A(0,-44,0,100,12,100,N);break
+case 53:A(0,-21,0,86,58,52,4,1.32,0,8);A(-8,16,0,K(45,19),26,68);if(v<.4)I(72,116,3,5);else A(-11,39,0,23,19,33);break
+case 12:case 25:
+B()
+for(let i=-34;i<=35;i+=34)A(53,i,0,7,5,34)
+break
+case 17:case 50:case 43:
+B();if(v<.43)A(51,5,0,5,62,76);else H(51,-36,6,8,16)
+if(c==43)for(let i=-37;i<39;i+=13)A(55,i,0,12,4,48)
+break
+case 21:case 35:case 54:
+B()
+if(c==54){H(52,-5,8,65,68);A(50,36,0,6,13,95)}
+else if(c==21)A(53,31,0,9,6,64);else A(53,0,34,10,71,5)
+break
+case 48:
+B();if(o)A(-45,50,0,10,33,100)
+P(i=>P(j=>D(i*24,52,j*24,34,6)))
+break
+case 32:B();P(i=>H(50,i*23,8,42,65));break
+default:B()
+}
+let m=0,C=i=>",vnX*Uur&`+`nQ+`O=V$LD;JRTLKTdLDZ1UAP(eI^YP3kHVgoNpEQCv%)&RZgt=_i(+nfpnufjp@fzkiKMpm9K*61p+XR_<TcWl'btd0kqa<eE`_R4J25rE$T5>3I>5eNIccHuRs^WNYIF`OFaLzE'S3GpE$GALp,{v[v@2T+q8*v@vM*@*C'R.l(_+I)=(_aYPpdbJVi<_iREGQs9erI0URda19l+HxN*LER'N(VUMXJ-QIvIvZ*V3LvC7z1|+a*|,0,+-m)w.?*N-mMkLdH:MkJSMkH:QdO4p'ITJmS^ML>-6/[]D{SDTV]^U=Mpdhf.f1cBhvcveYoZdKS5MVSe;|P}S.SnOp_:WC`n_DpK]$cgYqSZb*MZZET)ILe{Z1PttICt=mm&.>B}aNNNVFF1J?`sNpJ.oJIAENICENHoIAENHo8'3N>hQ$3W8Ms8>]MQFd>f96J`OuFdY4>m?|?w>mA3>mC9>uOjHu3sX<E43eA]q/tC;Gp|40soscv]nmK<aAG7RUftRBVZkLL<G>QMQ5FvI{LxF]G;RZC?MOB&HF=*B5pGkH7Tn5qOpPjns5.@3@-,37-,.@-,377{2JOD7Q9'=V5_=Se|)He&VJ=^c*7>o=t,+riQt,lGlpuCj/0w+}7Y0w7_+x7Y2]ZSO1+p3|tzTl+QHJoz1zo2O7;|mU2s*ZFVG0JUCkHlE#FVKZ*l&B/A&B*l&H&B/9&E%C&x,[%;%C&x&E$k(5$k%|$k(1$k$ki(lPe`ted-i(i9d(X`N$k4S6i3Fdq+P?d-oHdslC;xjnd%0sM8M8I{P%HmMkLdT'DOVYK;Bg7fj{BgJY()%m+K)1&|0S%m)4(-,0&yCg%z+F+L%oS4R$X=kSPzRhTlO0".charCodeAt(i),Y=i=>C(i)-35-(C(i)>92),X=Y(j)*90+Y(j+1)
+for(let i=0;i<3;i++){
+let a=V.map(p=>p[i]),l=Math.min(...a),h=Math.max(...a),b=(i+2-(X/2500|0))%3,d=(b==2?50:1+(b?X%50:(X/50|0)%50))*(.947+R()*.106)
+m=Math.max(m,d)
+V.forEach(p=>p[i]=(p[i]-(h+l)/2)*d/(h-l))
+}
+return [V.map(p=>p.map(x=>x/m)),F]
+}
+
+function generate(c,s){let [v,f]=_G(c,s),m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'03`0<o0\\0k<o\\\\0?`008<o07c0`30<<3<<0<`0l0040>0g0_`o`01<`o<o0>mo01`00k0?020>0\\lo``0?0c`o`<07o_4o0Ol0<P1<l?`4030>'.charCodeAt(c*2+i)-48,n=0
+for(let j=0;j<3;j++){
+let k=i=>g(i)>>2*j&3,h=m.max(...v.map(p=>p[j])),a=[1,.87,1.15,m.exp(.37*r())][k(0)],b=[0,-.22,.22,.55*r()][k(1)]
+n=m.max(n,a*h)
+for(let p of v){let x=p[j];p[j]=a*(x+b*(h-m.abs(x))*(j==2?x/h:1))}
+}
+return [v.map(p=>p.map(x=>x/n/2)),f]}
+
+return generate})()]]],
+["C",false,[[0,7926,0.13424386923963375,(()=>{
+function generate(c,s){
+let V=[],F=[],M=Math,J=(M.imul(2654435769,s)>>>0)/4294967296,r=(a=1,b=0)=>b+(a-b)*((s=M.imul(1664525,s)+1013904223>>>0)/4294967296),u=(r(),r(),r()),v=r(),i,j,n,d,g,h,t,
+P=(w,a,b,x=0,y=0,z=0,m=4,p=0,k=0,l=0,q=0)=>{
+let o=V.length
+p=p||"0999"
+for(let j=0;j<p.length;j+=2){
+let Y=p[j]/9-.5,R=p[j+1]/(m==4?12.728:18)
+for(let i=0;i<m;i++){
+let f=(i+.5)*6.28318530718/m,X=R*M.cos(f),Z=R*M.sin(f),e=k==1?[Y,Z,X]:k?[Z,X,Y]:[X,Y,Z]
+V.push([x+w*e[0]+l*Y,y+a*e[1]+q*Y,z+b*e[2]])
+let A=o+j/2*m+i,B=A+(i+1==m?1-m:1)
+if(j)F.push([A-m,A,B],[A-m,B,B-m])
+if(i>1&&(!j||j+2==p.length))F.push(j?[A-i,A,A-1]:[A-i,A-1,A])
+}
+}
+},B=(a,b,d,x,y,z,l,q)=>P(a,b,d,x,y,z,4,0,0,l,q),
+C=(a,b,d,x,y,z,p,k,l,q)=>P(a,b,d,x,y,z,16,p,k,l,q),
+S=f=>[-1,1].map(f),
+A=(y=-2,w=4,z=4,a=r(.6,1.6))=>S(i=>S(j=>B(a,5+y,a,w*i,(y-5)/2,z*j))),
+L=()=>C(1,8,1),D=(a,b,d,x,y,z)=>C(a,b,d,x,y,z,"03297993"),
+H=(x,y,z,w,h,a,b,k=0)=>{
+let o=V.length
+P(a,3,b,0,0,0,8,"09192939495969798999")
+for(i=o;i<V.length;i++){
+let [X,Y,Z]=V[i],p=M.sin(Y),q=M.cos(Y)
+V[i]=k==2?[x+(w-Z)*p,y+(h-Z)*q,z-X]:k?[x+(w+X)*q,y+(h+X)*p,z+Z]:[x+X,y+(h-Z)*q,z+(w-Z)*p]
+}},
+W=(x=3,y=-3,w=3,z=4)=>S(i=>S(j=>C(w,w,2,x*i,y,z*j,0,2)))
+let I=18*c+3*(6*J|0),U=[0,1,2].map(i=>("U+ZZ/RZ1QZ3QZ3VW4Z?Z?DZDGZGLZLQZRZZY*ZY0ZU3ZV:FZ>ZZ7ZOI1ZL=ZNJZFZNUXZZXZZ/ZA1Z=4Z>6ZC8ZODZZ5@Z7NW>ZZL<ZSAZTO//Z23Z48Z6;Z9>ZAGZ3Z1CZ?JZEZKYZYSOZN+@Z-ZZ,Z?/Z;3ZL7UZ0Z02Z24Z48Z7=Z=HZIZ.ZZ3ZZ8ZZ;ZZ@ZZIZZ-,Z1/Z10Z31Z52Z;55@Z1MZ.ZF6Z8BZHAQZ4CZ:EZDNZZL=ZJTVHZ9Z:@Z@BZBEZEIZIPZRZ2YZ6LZ8KZ9LZ:MZKYZ17Z39Z3;Z4;Z6;Z:=%Z@&Z?'Z?(Z@*Z?.Z?;Z:AZ?FZCTQZPZPMZH&ZZ(ZZ+ZU1Z63ZR=UZ6%Z7%Z:&Z>(Z7'Z9*ZGZCHZIKZINZJNZMZSZ'DZ,GZ2MZ6OZ;RZGRZ2Z<5ZP6ZZ9ZX<ZWIZV2Z/JZ1ZZ4ZX?ZSXBBZ5Z44ZC1SZLZ>QZGHTZ%Z5%Z6&Z4&Z5'Z6)Z7ZFRZMMZQOTZJZWNZVS5Z4=Z=CZBJZJRZRZSZ,Z$.Z%1Z&'Z*,Z(0Z(-Z,4Z3<Z7HZ:GZDWZVFEZLFZQCZZEWWKZXPZ5Z6;ZH4<ZA>ZEYZMZN,Z8/Z;1ZG<Z7=Z?CZF.Z.3Z4BZ,;Z7AZAYZXF>ZDBZDFZPBZPEZXLZZ</Z<1Z<2ZB4ZA5Z=7ZCNZJJZNKUZGZSJZTM6)ZS:Z;FZ<OZVRZZHGB+ZG/ZI2ZF6ZV6ZZ:ZZB'Z@)Z:*ZJ*ZG,ZD-;Z8EZDPZRZ:ZZLZZYZA9ZR8ZZ7PZGHZHVPHZ%Z4'Z4(Z0)Z5-Z9/Z4Z,%Z/&Z4&Z0-Z3)Z8(Z((Z+*Z,,Z--Z.1Z75Z'1Z)1Z*2Z,1Z,6Z.766Z:5ZA1ZH7Z><ZBEZD.ZDSZOZT6Z6<ZEGZI8=Z>8ZD4ZZ>ZSJZDWZ%Z@&Z?'Z?(Z@*Z?3ZA-Z-0Z04Z69Z;BZBYWZZ*(Z-*Z/+Z1,Z4/Z=6Z.*Z-,Z,2Z18Z63ZR2EZCIZI?SZKZKOZLYZV".charCodeAt(I+i)-35)*r(1.1,.9))
+if(!c){
+h=r(.75,1.8);t=r(1.4,3.2)
+C(10,h*1.9,h,0,-2,0,"01287991",1)
+g=r(-.3,2.5);d=r(-.4,1);n=r(.4,1.2)
+S(i=>{P(t,n,5,d,-2,i*2.5,4,i>0?"0993":"0399",2,-g*i,u*i)
+if(v<.7)C(1.7,2,1,d,-3,i*2,0,1)})
+B(2,.5,4,-4,-1);B(1,r(3,6),.3,-4,.3,0,-1)
+if(u<.4){B(1,r(2,5),.4,1,-4);S(i=>B(.6,3,.3,-1,-4,i))}
+}
+else if([1,3,4,10,37,41].includes(c)){
+d=c==37;g=c==10
+h=c==3&&u<.42
+P(10,10,10,0,0,0,c<5&&r()<(c==3?.7:.5)?4:20,g?u<.5?"0326699998582512":"0418699998581713":v<.4?"06999815":v<.8?"08999817":"09197999987818")
+if(d)H(4,v,0,r(2.5,4),r(2,4),r(.7,1.4),1,1)
+if(c==41&&u<.5){C(.6,14,.6,0,2);S(i=>D(4,3,4,i*2,8))}
+if(h)H(0,4,0,4.6,r(3,9),.5,.5)
+if(c==1&&u<.4)C(11,1,11,0,5)
+}
+else if(c==2){P(10,7,10,0,0,0,v<.6?4:10,u<.5?"091997":"081998");H(0,3,0,r(2,4),r(2,6),.6,.7)}
+else if([5,6,18,38,47,49].includes(c)){
+let a=c==49,b=c==47,f=c==5,m=c==38,e=c==6&&u<.3
+d=a||e?4:b?r(-3,-1):f?r(-3,0):r(-1,.4)
+if(a&&u<.3)C(12,1,12,0,d)
+else B(10,b||f?3:r(.6,1.6),10,0,d)
+if(a&&v<.3){L();C(6,1,6,0,-4)}
+else A(d,b?3:a&&u<.3?3:4,a&&u<.3?3:4,b?.7:r(.6,1.3))
+if(!a&&!e){
+h=r(4,7)
+if(c==6&&u>.7)S(i=>B(1,5,1,-4,2,4*i,0))
+B(b||m?4:1,m?10:h,10,b?-3:-4,m?0:h/2+d,0,-u)
+if(m&&u<.5)B(10,3,9,0,1)
+if(b){n=2+(2*u|0);for(i=0;i<n;i++)B(7,r(1,2),8/n,1,d+1.6,8*(i+.5)/n-4)}
+if(b||v<.35&&!f)S(i=>B(b?9:7,b?4:2,1,0,d+(b?2:1.4),i*4))
+if(f){B(3,1,8,-2,d+2);if(u<.35){B(10,2,10,0,4);S(i=>B(.7,7,.7,4,1,4*i))};if(v<.4)B(1,6,10,4,-1)}
+}}
+else if(c==7){B(10,9,10);P(12,r(1,5),12,0,5,0,4,u<.5?"0991":"0996");C(2,2,2,5,2,0,0,1);B(r(2,6),.4,.5,6,0)}
+else if(c==8){S(i=>B(10,10,.5,0,0,i*4));n=2+(6*v|0);for(i=0;i<=n;i++)B(10,.25,11,0,10*i/n-5);if(u<.7)B(.5,10,11,-4)}
+else if(c==9||c==28||c==14){
+C(10,10,10,0,0,0,c==14?u<.5?"09188999":"08198998":c==9?u<.5?"081949637393":"09798494":v<.5?"0429698798":"0529697495")
+}
+else if([11,16,52,46].includes(c)){
+g=c==46;d=c==16
+if(g){
+B(14,.6,10);S(i=>P(2,.6,10,i*7,.5,0,4,0,1,0,i))
+S(i=>C(.8,1,9,i*4,-.7,0,0,2))
+W(4,-1.1,r(1.4,2.5))
+}
+else{
+if(d){
+P(14,5,12,0,-1,0,8,"07198998")
+P(r(6,11),r(2.8,5),11,-v,2,0,4,u<.6?"0996":"0998")
+B(13,.7,9,0,-3)
+}else{
+B(14,9,12,0,.5)
+S(i=>B(12,2,.4,0,2,i*6))
+if(c==52)B(r(6,13),2,9,0,5)}
+W(r(3,5),r(-3,-4),d?r(3,4):2,5)
+}}
+else if(c==13){B(r(4,9),9,10,-2);h=r(3,7);C(r(3,8),h,h,1,0,r(-1,1),0,1);if(v<.75)B(3,r(2,5),3,-2,5);B(2,8,2,0,0,4)}
+else if(c==15||c==27){
+if(c==15){
+C(10,9,10,0,0,0,u<.5?"826748080949788491":"826747070949788491")
+C(r(6,10),.6,10,5,-4)
+if(v<.75)C(7,.5,10,6,-4.3,0,"07198998")
+}
+else{C(10,10,10,0,0,0,u<.5?"0328698793":"8257180949688792");if(v<.65)C(4,2,8,3,r(-4,1))}
+}
+else if([17,20,43,50].includes(c)){
+if(c==20){B(10,8,10,0,-1);for(i=0;i<5;i++)B(1.4,3,9,i*1.8-3.6,4)}
+else{P(10,10,10,0,0,0,4,v<.35?"08198998":0)
+if(c==43)for(i=-3;i<=3;i++)B(1,1,4,5,i*1.4)
+else{B(1,1,3,5,-3);if(c==50&&v<.15)B(2,3,1,0,6,4)}}
+}
+else if(c==19){P(10,10,10,0,0,0,U[2]<36?4:16,0,1);B(1,4,.3,5,2);B(1,.4,3,5,0,1)}
+else if(c==22||c==31){
+d=c==31
+B(d?.5:r(1,6),10,10,d?-4:1,0,0,-u*(d?6:1))
+B(d?10:6,.6,d?10:6,0,d?-5:-7)
+if(!d)B(2,4,2,0,-5)
+}
+else if(c==23){h=r(4,8);t=r(2,6);d=r(2,4);H(0,-2,0,4,h,r(2,6),r(.5,1.6));S(i=>{C(10,t,d,0,-2.5,4*i,"05297995",2);if(u<.5)C(8,t,1,0,-2.5,(4-d/2)*i,0,2)})}
+else if(c==24){
+C(2,7,4,-4,-2);h=r(1,5);H(-1,1,0,3,h,2,1.5,2)
+C(1.4,r(1,4),2,2,1)
+C(2,2,10,-4,-4,0,0,2)
+if(v<.45)S(i=>C(2,3,2,-4,-3,i*4))
+}
+else if(c==26){
+D(10,3,10,0,-4);D(10,3,r(6,9),0,-2);B(5,r(7,8),r(1,2),0,1);B(6,1,3,0,5)
+}
+else if(c==29){P(10,r(6,8),r(3,7),0,-2,0,4,u<.5?"01298999":"01498999",0,v*4);C(r(3,7),4,10,1,3)}
+else if(c==30||c==34){
+g=c==30;h=r(2,10);d=g?r(2,6):r(1,5)
+C(r(.5,3),8,2,0,0,0,0,0,h/2-3)
+if(g||v<.7)C(h,1,h,0,-4)
+if(g)C(10,d,10,0,3,0,u<.7?"0996":"095994")
+else if(u<.65)C(8,3,4,1,3,0,"04296993",1,0,3)
+else D(7,d,7,0,3)
+}
+else if(c==32&&u<.6)C(10,10,10,0,0,0,"04597999",1)
+else if(c==33){B(10,r(4,11),10,0,3);if(v<.7)B(r(2,5),8,3,0,-3);else A(1)}
+else if(c==36){
+S(i=>C(4,4,3,3*i,-3,0,0,2))
+B(r(4,7),4,6,-.5,-1.4);B(1,6,2,2,0,0,-2);B(1,1,14,1,3)
+D(4,r(2,4),8,0,.3);B(4,1,6,-3,1);B(6,1,2,-.5,-3)
+if(v<.5)B(1,3,5,1,3,0,-1)
+}
+else if(c==39){
+C(10,10,10,0,0,0,u<.5?"02286992":"02188992")
+V=V.map(p=>p.map(x=>M.sign(x)*M.abs(x)**.6))
+}
+else if(c==40||c==44){
+d=c==40;B(14,r(2,4),7,0,3);B(3,r(6,8),10,-3,-1,0,r(0,2))
+if(!d){B(5,4,7,-4,2);B(2,r(4,7),10,0,0);if(v<.6)C(4,2,4,-1,5,0,0,1)}
+else{B(4,1,2,-1,0);B(.4,2,2,1,1);if(u<.6)B(r(5,10),1,7,0,1.3)}
+}
+else if(c==45){h=r(5,11);C(10,h,h,0,0,0,"087991",1);B(1,12,1,-4);B(1,1,12,-4)}
+else if(c==51)P(10,10,10,0,0,0,u<.4?4:12,v<.5?"092667798991":"0918798191")
+else if(c==53){
+P(12,4,10,0,-2,0,6,"0599");B(6,3,6,-1,1)
+if(u<.5)B(.3,10,.3,0,5)
+}
+else if(c==42){B(9,7,10,-1,-1);B(r(3,8),.6,6,4,-3);if(u<.7)B(1,r(3,7),7,-4,4,0,-1);B(7,1,8,-1,2.6)}
+else{
+B(10,10,10)
+if(c==54||c==32)C(1,6,6,5,0,0,0,1)
+else{n=c==12||c==25?2+(4*u|0):1;for(i=0;i<n;i++)B(1,1,4,5,8*((i+.5)/n-.5))}
+if(c==48){S(i=>S(j=>C(3,.5,3,2*i,5,2*j)));if(u<.6)B(1,r(2,6),10,-4,6)}
+}
+h=r(-.32,.32)
+if([0,2,3,5,7,13,15,16,18,23,24,26,27,29,30,33,34,36,38,40,41,42,44,51,53].includes(c))V=V.map(([x,y,z])=>[x+y*h,y,z])
+let a=U.map((_,i)=>M.min(...V.map(v=>v[i]))),b=a.map((x,i)=>M.max(...V.map(v=>v[i]))-x)
+return[V.map(v=>v.map((x,i)=>((x-a[i])/b[i]-.5)*U[i]/M.max(...U))),F]
+}
+
+return generate})()],[3,8428,0.10518917847763408,(()=>{
+function _G(c,s){
+let V=[],F=[],M=Math,J=(M.imul(2654435769,s)>>>0)/4294967296,r=(a=1,b=0)=>b+(a-b)*((s=M.imul(1664525,s)+1013904223>>>0)/4294967296),u=(r(),r(),r()),v=r(),i,j,n,d,g,h,t,
+P=(w,a,b,x=0,y=0,z=0,m=4,p=0,k=0,l=0,q=0)=>{
+let o=V.length
+p=p||"0999"
+for(let j=0;j<p.length;j+=2){
+let Y=p[j]/9-.5,R=p[j+1]/(m==4?12.728:18)
+for(let i=0;i<m;i++){
+let f=(i+.5)*6.28318530718/m,X=R*M.cos(f),Z=R*M.sin(f),e=k==1?[Y,Z,X]:k?[Z,X,Y]:[X,Y,Z]
+V.push([x+w*e[0]+l*Y,y+a*e[1]+q*Y,z+b*e[2]])
+let A=o+j/2*m+i,B=A+(i+1==m?1-m:1)
+if(j)F.push([A-m,A,B],[A-m,B,B-m])
+if(i>1&&(!j||j+2==p.length))F.push(j?[A-i,A,A-1]:[A-i,A-1,A])
+}
+}
+},B=(a,b,d,x,y,z,l,q)=>P(a,b,d,x,y,z,4,0,0,l,q),
+C=(a,b,d,x,y,z,p,k,l,q)=>P(a,b,d,x,y,z,16,p,k,l,q),
+S=f=>[-1,1].map(f),
+A=(y=-2,w=4,z=4,a=r(.6,1.6))=>S(i=>S(j=>B(a,5+y,a,w*i,(y-5)/2,z*j))),
+L=()=>C(1,8,1),D=(a,b,d,x,y,z)=>C(a,b,d,x,y,z,"03297993"),
+H=(x,y,z,w,h,a,b,k=0)=>{
+let o=V.length
+P(a,3,b,0,0,0,8,"09192939495969798999")
+for(i=o;i<V.length;i++){
+let [X,Y,Z]=V[i],p=M.sin(Y),q=M.cos(Y)
+V[i]=k==2?[x+(w-Z)*p,y+(h-Z)*q,z-X]:k?[x+(w+X)*q,y+(h+X)*p,z+Z]:[x+X,y+(h-Z)*q,z+(w-Z)*p]
+}},
+W=(x=3,y=-3,w=3,z=4)=>S(i=>S(j=>C(w,w,2,x*i,y,z*j,0,2)))
+let I=18*c+3*(6*J|0),U=[0,1,2].map(i=>("U+ZZ/RZ1QZ3QZ3VW4Z?Z?DZDGZGLZLQZRZZY*ZY0ZU3ZV:FZ>ZZ7ZOI1ZL=ZNJZFZNUXZZXZZ/ZA1Z=4Z>6ZC8ZODZZ5@Z7NW>ZZL<ZSAZTO//Z23Z48Z6;Z9>ZAGZ3Z1CZ?JZEZKYZYSOZN+@Z-ZZ,Z?/Z;3ZL7UZ0Z02Z24Z48Z7=Z=HZIZ.ZZ3ZZ8ZZ;ZZ@ZZIZZ-,Z1/Z10Z31Z52Z;55@Z1MZ.ZF6Z8BZHAQZ4CZ:EZDNZZL=ZJTVHZ9Z:@Z@BZBEZEIZIPZRZ2YZ6LZ8KZ9LZ:MZKYZ17Z39Z3;Z4;Z6;Z:=%Z@&Z?'Z?(Z@*Z?.Z?;Z:AZ?FZCTQZPZPMZH&ZZ(ZZ+ZU1Z63ZR=UZ6%Z7%Z:&Z>(Z7'Z9*ZGZCHZIKZINZJNZMZSZ'DZ,GZ2MZ6OZ;RZGRZ2Z<5ZP6ZZ9ZX<ZWIZV2Z/JZ1ZZ4ZX?ZSXBBZ5Z44ZC1SZLZ>QZGHTZ%Z5%Z6&Z4&Z5'Z6)Z7ZFRZMMZQOTZJZWNZVS5Z4=Z=CZBJZJRZRZSZ,Z$.Z%1Z&'Z*,Z(0Z(-Z,4Z3<Z7HZ:GZDWZVFEZLFZQCZZEWWKZXPZ5Z6;ZH4<ZA>ZEYZMZN,Z8/Z;1ZG<Z7=Z?CZF.Z.3Z4BZ,;Z7AZAYZXF>ZDBZDFZPBZPEZXLZZ</Z<1Z<2ZB4ZA5Z=7ZCNZJJZNKUZGZSJZTM6)ZS:Z;FZ<OZVRZZHGB+ZG/ZI2ZF6ZV6ZZ:ZZB'Z@)Z:*ZJ*ZG,ZD-;Z8EZDPZRZ:ZZLZZYZA9ZR8ZZ7PZGHZHVPHZ%Z4'Z4(Z0)Z5-Z9/Z4Z,%Z/&Z4&Z0-Z3)Z8(Z((Z+*Z,,Z--Z.1Z75Z'1Z)1Z*2Z,1Z,6Z.766Z:5ZA1ZH7Z><ZBEZD.ZDSZOZT6Z6<ZEGZI8=Z>8ZD4ZZ>ZSJZDWZ%Z@&Z?'Z?(Z@*Z?3ZA-Z-0Z04Z69Z;BZBYWZZ*(Z-*Z/+Z1,Z4/Z=6Z.*Z-,Z,2Z18Z63ZR2EZCIZI?SZKZKOZLYZV".charCodeAt(I+i)-35)*r(1.1,.9))
+if(!c){
+h=r(.75,1.8);t=r(1.4,3.2)
+C(10,h*1.9,h,0,-2,0,"01287991",1)
+g=r(-.3,2.5);d=r(-.4,1);n=r(.4,1.2)
+S(i=>{P(t,n,5,d,-2,i*2.5,4,i>0?"0993":"0399",2,-g*i,u*i)
+if(v<.7)C(1.7,2,1,d,-3,i*2,0,1)})
+B(2,.5,4,-4,-1);B(1,r(3,6),.3,-4,.3,0,-1)
+if(u<.4){B(1,r(2,5),.4,1,-4);S(i=>B(.6,3,.3,-1,-4,i))}
+}
+else if([1,3,4,10,37,41].includes(c)){
+d=c==37;g=c==10
+h=c==3&&u<.42
+P(10,10,10,0,0,0,c<5&&r()<(c==3?.7:.5)?4:20,g?u<.5?"0326699998582512":"0418699998581713":v<.4?"06999815":v<.8?"08999817":"09197999987818")
+if(d)H(4,v,0,r(2.5,4),r(2,4),r(.7,1.4),1,1)
+if(c==41&&u<.5){C(.6,14,.6,0,2);S(i=>D(4,3,4,i*2,8))}
+if(h)H(0,4,0,4.6,r(3,9),.5,.5)
+if(c==1&&u<.4)C(11,1,11,0,5)
+}
+else if(c==2){P(10,7,10,0,0,0,v<.6?4:10,u<.5?"091997":"081998");H(0,3,0,r(2,4),r(2,6),.6,.7)}
+else if([5,6,18,38,47,49].includes(c)){
+let a=c==49,b=c==47,f=c==5,m=c==38,e=c==6&&u<.3
+d=a||e?4:b?r(-3,-1):f?r(-3,0):r(-1,.4)
+if(a&&u<.3)C(12,1,12,0,d)
+else B(10,b||f?3:r(.6,1.6),10,0,d)
+if(a&&v<.3){L();C(6,1,6,0,-4)}
+else A(d,b?3:a&&u<.3?3:4,a&&u<.3?3:4,b?.7:r(.6,1.3))
+if(!a&&!e){
+h=r(4,7)
+if(c==6&&u>.7)S(i=>B(1,5,1,-4,2,4*i,0))
+B(b||m?4:1,m?10:h,10,b?-3:-4,m?0:h/2+d,0,-u)
+if(m&&u<.5)B(10,3,9,0,1)
+if(b){n=2+(2*u|0);for(i=0;i<n;i++)B(7,r(1,2),8/n,1,d+1.6,8*(i+.5)/n-4)}
+if(b||v<.35&&!f)S(i=>B(b?9:7,b?4:2,1,0,d+(b?2:1.4),i*4))
+if(f){B(3,1,8,-2,d+2);if(u<.35){B(10,2,10,0,4);S(i=>B(.7,7,.7,4,1,4*i))};if(v<.4)B(1,6,10,4,-1)}
+}}
+else if(c==7){B(10,9,10);P(12,r(1,5),12,0,5,0,4,u<.5?"0991":"0996");C(2,2,2,5,2,0,0,1);B(r(2,6),.4,.5,6,0)}
+else if(c==8){S(i=>B(10,10,.5,0,0,i*4));n=2+(6*v|0);for(i=0;i<=n;i++)B(10,.25,11,0,10*i/n-5);if(u<.7)B(.5,10,11,-4)}
+else if(c==9||c==28||c==14){
+C(10,10,10,0,0,0,c==14?u<.5?"09188999":"08198998":c==9?u<.5?"081949637393":"09798494":v<.5?"0429698798":"0529697495")
+}
+else if([11,16,52,46].includes(c)){
+g=c==46;d=c==16
+if(g){
+B(14,.6,10);S(i=>P(2,.6,10,i*7,.5,0,4,0,1,0,i))
+S(i=>C(.8,1,9,i*4,-.7,0,0,2))
+W(4,-1.1,r(1.4,2.5))
+}
+else{
+if(d){
+P(14,5,12,0,-1,0,8,"07198998")
+P(r(6,11),r(2.8,5),11,-v,2,0,4,u<.6?"0996":"0998")
+B(13,.7,9,0,-3)
+}else{
+B(14,9,12,0,.5)
+S(i=>B(12,2,.4,0,2,i*6))
+if(c==52)B(r(6,13),2,9,0,5)}
+W(r(3,5),r(-3,-4),d?r(3,4):2,5)
+}}
+else if(c==13){B(r(4,9),9,10,-2);h=r(3,7);C(r(3,8),h,h,1,0,r(-1,1),0,1);if(v<.75)B(3,r(2,5),3,-2,5);B(2,8,2,0,0,4)}
+else if(c==15||c==27){
+if(c==15){
+C(10,9,10,0,0,0,u<.5?"826748080949788491":"826747070949788491")
+C(r(6,10),.6,10,5,-4)
+if(v<.75)C(7,.5,10,6,-4.3,0,"07198998")
+}
+else{C(10,10,10,0,0,0,u<.5?"0328698793":"8257180949688792");if(v<.65)C(4,2,8,3,r(-4,1))}
+}
+else if([17,20,43,50].includes(c)){
+if(c==20){B(10,8,10,0,-1);for(i=0;i<5;i++)B(1.4,3,9,i*1.8-3.6,4)}
+else{P(10,10,10,0,0,0,4,v<.35?"08198998":0)
+if(c==43)for(i=-3;i<=3;i++)B(1,1,4,5,i*1.4)
+else{B(1,1,3,5,-3);if(c==50&&v<.15)B(2,3,1,0,6,4)}}
+}
+else if(c==19){P(10,10,10,0,0,0,U[2]<36?4:16,0,1);B(1,4,.3,5,2);B(1,.4,3,5,0,1)}
+else if(c==22||c==31){
+d=c==31
+B(d?.5:r(1,6),10,10,d?-4:1,0,0,-u*(d?6:1))
+B(d?10:6,.6,d?10:6,0,d?-5:-7)
+if(!d)B(2,4,2,0,-5)
+}
+else if(c==23){h=r(4,8);t=r(2,6);d=r(2,4);H(0,-2,0,4,h,r(2,6),r(.5,1.6));S(i=>{C(10,t,d,0,-2.5,4*i,"05297995",2);if(u<.5)C(8,t,1,0,-2.5,(4-d/2)*i,0,2)})}
+else if(c==24){
+C(2,7,4,-4,-2);h=r(1,5);H(-1,1,0,3,h,2,1.5,2)
+C(1.4,r(1,4),2,2,1)
+C(2,2,10,-4,-4,0,0,2)
+if(v<.45)S(i=>C(2,3,2,-4,-3,i*4))
+}
+else if(c==26){
+D(10,3,10,0,-4);D(10,3,r(6,9),0,-2);B(5,r(7,8),r(1,2),0,1);B(6,1,3,0,5)
+}
+else if(c==29){P(10,r(6,8),r(3,7),0,-2,0,4,u<.5?"01298999":"01498999",0,v*4);C(r(3,7),4,10,1,3)}
+else if(c==30||c==34){
+g=c==30;h=r(2,10);d=g?r(2,6):r(1,5)
+C(r(.5,3),8,2,0,0,0,0,0,h/2-3)
+if(g||v<.7)C(h,1,h,0,-4)
+if(g)C(10,d,10,0,3,0,u<.7?"0996":"095994")
+else if(u<.65)C(8,3,4,1,3,0,"04296993",1,0,3)
+else D(7,d,7,0,3)
+}
+else if(c==32&&u<.6)C(10,10,10,0,0,0,"04597999",1)
+else if(c==33){B(10,r(4,11),10,0,3);if(v<.7)B(r(2,5),8,3,0,-3);else A(1)}
+else if(c==36){
+S(i=>C(4,4,3,3*i,-3,0,0,2))
+B(r(4,7),4,6,-.5,-1.4);B(1,6,2,2,0,0,-2);B(1,1,14,1,3)
+D(4,r(2,4),8,0,.3);B(4,1,6,-3,1);B(6,1,2,-.5,-3)
+if(v<.5)B(1,3,5,1,3,0,-1)
+}
+else if(c==39){
+C(10,10,10,0,0,0,u<.5?"02286992":"02188992")
+V=V.map(p=>p.map(x=>M.sign(x)*M.abs(x)**.6))
+}
+else if(c==40||c==44){
+d=c==40;B(14,r(2,4),7,0,3);B(3,r(6,8),10,-3,-1,0,r(0,2))
+if(!d){B(5,4,7,-4,2);B(2,r(4,7),10,0,0);if(v<.6)C(4,2,4,-1,5,0,0,1)}
+else{B(4,1,2,-1,0);B(.4,2,2,1,1);if(u<.6)B(r(5,10),1,7,0,1.3)}
+}
+else if(c==45){h=r(5,11);C(10,h,h,0,0,0,"087991",1);B(1,12,1,-4);B(1,1,12,-4)}
+else if(c==51)P(10,10,10,0,0,0,u<.4?4:12,v<.5?"092667798991":"0918798191")
+else if(c==53){
+P(12,4,10,0,-2,0,6,"0599");B(6,3,6,-1,1)
+if(u<.5)B(.3,10,.3,0,5)
+}
+else if(c==42){B(9,7,10,-1,-1);B(r(3,8),.6,6,4,-3);if(u<.7)B(1,r(3,7),7,-4,4,0,-1);B(7,1,8,-1,2.6)}
+else{
+B(10,10,10)
+if(c==54||c==32)C(1,6,6,5,0,0,0,1)
+else{n=c==12||c==25?2+(4*u|0):1;for(i=0;i<n;i++)B(1,1,4,5,8*((i+.5)/n-.5))}
+if(c==48){S(i=>S(j=>C(3,.5,3,2*i,5,2*j)));if(u<.6)B(1,r(2,6),10,-4,6)}
+}
+h=r(-.32,.32)
+if([0,2,3,5,7,13,15,16,18,23,24,26,27,29,30,33,34,36,38,40,41,42,44,51,53].includes(c))V=V.map(([x,y,z])=>[x+y*h,y,z])
+let a=U.map((_,i)=>M.min(...V.map(v=>v[i]))),b=a.map((x,i)=>M.max(...V.map(v=>v[i]))-x)
+return[V.map(v=>v.map((x,i)=>((x-a[i])/b[i]-.5)*U[i]/M.max(...U))),F]
+}
+
+function generate(c,s){let [v,f]=_G(c,s),m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'8Ca<l<LPm08?aoLolP0L;o:<l@O?0lkn<_=48<<\\SW0?=3<km?l20Ll<ho?g??07ook?<<0<7>1?`>g4c??`<?a@7>??C<8gl<aP1<C<<G\\o<>'.charCodeAt(c*2+i)-48,n=0
+for(let j=0;j<3;j++){
+let k=i=>g(i)>>2*j&3,h=m.max(...v.map(p=>p[j])),a=[1,.87,1.15,m.exp(.37*r())][k(0)],b=[0,-.22,.22,.55*r()][k(1)]
+n=m.max(n,a*h)
+for(let p of v){let x=p[j];p[j]=a*(x+b*(h-m.abs(x))*(j==2?x/h:1))}
+}
+return [v.map(p=>p.map(x=>x/n/2)),f]}
+
+return generate})()]]],
+["Ref",false,[[0,9248,0.1371581662784923,(()=>{
+function generate(c,s){let V=[],F=[],R=()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296,U=(a,b)=>a+(b-a)*R(),P=(p=.5)=>R()<p,M=Math,G=M.max,D=[],d="'8'['](]LNNP'_)?;6;X<X=Y=;><O>>]GXK8?0K?<O>5?.?3KRO2LYO9=9N>O]/_JOK1K2JVLP'_N3N:*4*:MS)]-U/7.9.^G.GRHQJQI4I6K6K[7P9V;Y=X,].\\<<>]:L:2<M=2G5H:G??S7O808Q9Q9S9U;W=[O.'_)?OROT+?,?O[&L(.(/'P(N(Q)1+29O=0:8=7GVJ6H=L=<VI8I8KX+7/:O8O\\:3;6;W<8<8<Y=:?^):)Z(\\OQ*:*;*[.>(2(4(4(5(T)5)T*6:';(:J:.;G<G<*<0:4;6;X<<?:=Z>>O>8L9Q>K>7D]J:?H?MHFIFI(HOIIJ(K)MK<8=:<\\=;=:>:=\\O^EVF9G;G_IZI^K=N=;O:W>2>7H\\?SJ_L_7Q7X.Q8<<:-XK8NZ8R;1:X;>H;>3L]>^7G8G9&9)9&9)9H:(-:.;,>.^=</;/</^81:4;6;X=:>;.??>3*3,4K7)3.4N3P436M7R93;U.R::/?=[LUM8M:N:+^OZO[O\\HSL5J=N=90;W>T>;9L90;.<O9T8W;6>:6M80836Z9S;6=9/_K6LVM>LYNWN8N9O[*/*O*1*3+0+Q+3,3,Z,<-Z-[<\\.[.Z/;I+IWIZJ]*X*].:N=K-LNKRLRN/(>NU*?)**++J+,,J,M-,-L*U:W;V=[O4O[?=/?K4MR)[OU,;>?MZOZ7H8G7J8.9(:I:,:0&&'G'('-(G(L)J++$J%J&,&0&L'.(/*U$/%/%P&P%1&R&R&VHPJ1J3J6KQN1L5M;LMM:;5M?9R;W>8>\\IQK2JUJ[LTOTN>.?:';':J:.;G<G<*=26L7/80:19S;:O<=:%I&J','.(,(/)O+T%L',&O&T(M(S*29?;7=9K;>9=:=<>=?_",i=(s=Math.imul(s^s>>>16,1597334677),s^=s>>>15,16*c+2*(8*R()|0)),v=d.charCodeAt(i)*64+d.charCodeAt(i+1)-2080,j=v>>10,h,w,l,t,a,b,g,r,m,p,q,z,X,Y,Z,d1,d2,H,B=(x=0,y=0,z=0,A=10,H=10,W=10,p,k=1,e=0,f=0,n=p?16:4,Hr=1)=>{let o=V.length,q,u,m,J,I,L,T,K,Jn;p=p||"0aaa";Jn=p[0]==p[p.length-2];for(let i=0;i<p.length;i+=2){q=parseInt(p[i],16)/10-.5;u=parseInt(p[i+1],16)/10*(n==4?1.41421356237:1);for(let j=0;j<n;j++){m=(j+.5)*6.28318530718/n;J=.5*u*M.cos(m);I=.5*u*M.sin(m)*(k==1?1:-1);if(Hr!=1){K=v=>M.sign(v)*(.5*u)*(M.abs(2*v/u)**Hr);J=K(J);I=K(I)}V.push([x+A*(k?J:q)+q*e,y+H*(k==1?q:k?I:J)+q*(k==1?0:f),z+W*(k==2?q:I)+q*(k==1?f:0)]);L=o+i*n/2+j;T=o+i*n/2+(j+1)%n;if(i)F.push([L-n,L,T],[L-n,T,T-n]);if(Jn){if(i==p.length-2)F.push([L,o+j,o+(j+1)%n],[L,o+(j+1)%n,T])}else if(j>0&&j<n-1){if(!i)F.push([o,L,T]);if(i==p.length-2)F.push([L-j,T,L])}}}},S=fn=>{fn(-1);fn(1)},E="0216385a7896a2",C="0aaa",A="0aa5",W="082a8aa8";D[j]=1;D[(j+1)%3]=((v>>5&31)/31)**2;D[(j+2)%3]=((v&31)/31)**2;[X,Y,Z]=D=D.map(x=>x*U(.9,1.1));h=U(3,6);w=U(5,9);l=U(1,3);t=U(.5,1);a=U(-1,1);r=P();H=U(.12,.43);if(c==0){m=U(.6,1.6);q=U(-2,0);B(0,q,0,10,h/1.65,m,"01297a98a2",0,0,-1);z=U(-1.4,1.5);a+=.2;S(i=>{B(a,q,2.5*i,l+.9,t,5,i>0?"0aa3":"03aa",2,-i*l,i*z,4);B(-3.9,q+1,i,1.2,.55,2,i>0?A:"05aa",2,-i,.4*i,4);if(r)B(a+.5,q-.94+z*l/10,i*l/2,2.1,2,.68,"056aa8",0)});B(-4,q+h/2,0,1.8,h,.24,"0aa5",1,-1)}else if([1,3,4,10,37,41].includes(c)){b=c==37;g=c==10;m=c==3;p=c==4;q=g?1:p||m?H:c==1&&r?.35:1;B(0,0,0,10,10,10,g?r?"0427588aa9863613":"06297aaa9915":p?r?"0a9aaa983717":"08aaa926":b?r?"082a9aa99818":"0aaa9919":c==41?r?"076a999724":"05295a899716":r?"09aaa918":"07aaa915",1,0,0,20,q);if(b){z=U(6.6,9.3);B(z,0,0,t,h+1.5,t,C);S(i=>B((z+4)/2,i*h/2,0,z-3.5,t+1,t+1,C,0,0,-i*t))}if(c==1&&P(.25))B(0,5,0,10,1,10,W,1,0,0,16,q);if(m&&r&&Y>.62){S(i=>B(0,8,i*4.75,1,8,.6));B(0,11,0,1,.8,10)}if(m&&P(.5))S(i=>S(j=>B(i*4.6,0,j*2,t,10,.4)));if(!b&&!g&&P(.5))B(0,5,0,10.5,t,10.5,"0aaaA909",1,0,0,20,q)}else if(c==2){B(0,-2,0,10,h+2,10,r?W:"09aa",1,a,0,16,H);if(r)B(4,-2,0,3,h-1,w,W,1,a,0,12,H);S(i=>{S(j=>B(i*3,2,j*2.5,t,6,.45));B(i*3,5,0,t,.5,5.5)})}else if(c==5){B(0,-2,0,10,l+1,10,W,1,0,0,16,.27);B(-4.7,0,0,t,w,10);if(r)B(4.7,-2,0,t,h,10);S(i=>B(-3,(l-2)/2,i*2,2,1,4,E,1,0,0,12,.5));m=Y>.79&&P(.7);if(m)B(0,3,0,10,2,10);S(i=>S(j=>B(i*4.5,m?0:-2,j*4.5,.8,m?9:6,.8)))}else if([6,18,47,49].includes(c)){b=c==49||c==6&&Y<.34;g=c==47||c==18&&X>.85;h=b?9:U(4,5.5);z=g?l+1:t;m=c==49&&X>.8&&r;B(0,h,0,10,z,10,m?C:g?W:0,1,0,0,m?16:g?16:4,g?.28:1);if(!b){q=10-h;S(i=>B(-4,h+q/2,i*4,t,q,t,0,1,-1));B(-4.3,g||r?10-q/2:9-q/5,0,g?l:1,g||r?q:q*.5,10,g?W:0,1,-1,0,g?16:4,.32)}if(g||c==18&&r)S(i=>B(0,h+1,i*4,9,g?4:2,l));if(g){B(0,h-1,0,9,3,9);if(c==47&&r)S(i=>B(0,h+1,2*i,8,1.4,4,W,1,0,0,16,.32));if(c==47&&P(.25))B(3,h,3,11,z,4,W,1,0,0,16,.23)}else if(m){B(0,h/2,0,l,h,l,C);B(0,0,0,h/2,.5,h/2,C)}else{a*=1.2;z=U(3,4.3);if(b||P(.25))S(i=>B(0,h-1,i*z,z*2+l/2,l,t));S(i=>S(j=>B(i*z,h/2,j*z,t,h,t,0,1,i*a,j*a)))}}else if(c==7){B(-1,-1,0,w,7,8,r?0:C);B(0,3.5,0,10,3,10,"0aa1",1,0,0,r?4:12);B(w/2,-1,0,3,.5,.5,C,0);B((w-1)/2,1,0,1,2,2,"0aaaA707",0)}else if(c==8){S(i=>B(0,0,i*5,10,10,t));if(r)B(-5,0,0,.4,10,10);h=h|0;for(let i=0;i<=h;i++)B(0,10*i/h-5,0,10,.5,10);if(Z>.8)B(0,0,0,10,10,.5);if(P(.45))for(let i=0;i<h;i++)B(0,(i+.4)*10/h-5,a,8,7/h,w/2)}else if([9,14,28,51].includes(c))B(0,0,0,10,10,10,c==9?r?"092a6a8485a5":"095a7393a4":c==14?r?"081a9aa8":"082a9aa8":c==28?r?"05294a678385a5":"04296a88a7953331":r?"0a767aa1":"0a8596a1",1,0,0,c==51&&P()?4:20);else if([11,16,36,46,52].includes(c)){g=c==36;b=c==16;m=c==46;p=c==52;h=g?U(4.6,6):b?U(3.4,4.5):m?U(2.2,4):U(2,3.5);if(g){B(-.4,-.7,0,4,5,w-2,E);B(-1.3,1,0,5,1.5,w-2,W,0);B(.5,1,0,3,h/2,w,E,1);if(r)B(-.4,-2,1,5,1,l,C,0);B(2.6,1,0,.7,7,1.3,0,1,-1.6);B(2,4,0,.35,.6,U(7,13));if(P(.45))S(i=>B(1.7,4,i*4,.5,l,.6,0,1,0,i*.5));B(2.4,2,0,l,2,3,C,0);B(-2,-1,0,.7,4,1.3,0,1,2.6)}else if(b){B(0,-1.5,0,10,h,10,"072a8aa8",0,0,0,16,H+.25);B(-.7+a*.6,h*.45-.3,0,w,l+2.5,9,"0aa6",1,-.6,0,16,H+.09);if(P(.32))B(-3,.5,0,3,h,9,W,1,0,0,16,H)}else if(m){B(0,1,0,10,t,10,"032a8aa3",0,0,0,12,.45);q=U(.2,2.1);V.forEach(v=>v[1]+=q*G(0,M.abs(v[0])-3.2))}else{B(0,1,0,10,7,10,W,0,0,0,16,.21);if(p)B(0,-2,0,w,4,8);if(r)B(-1,4.6,0,h,.6,w);S(j=>B(0,1.7,j*4.8,8,2,.6))}q=U(2.7,3.5);S(i=>{if(g)B(i*3.3,-2.5,0,3,h,l,C,2);else{if(m)B(q*i,-.3,0,t,2.7,8);S(j=>B(q*i,m?-2:-3,j*(m?3.5:4),b?1.5:m?.67:1,h,m?2.5:2,C,2))}})}else if(c==13){q=U(3,7);B(-2,0,0,q,9,10,W,1,0,0,16,H);B(2,0,a,6,w,w-1,W,0);B(4,0,a,3,w-1,w-2,"0aaaA707",0);B(-1,5,0,l,2,3);if(r)B(0,-.5,-3.6,h,w,3,W,1,0,0,12,.46)}else if(c==15||c==27){b=c==15;B(0,0,0,10,10,10,r?"9285773808094a7987a3":"927638090a5a7896a2",1,a,0,24);if(b){if(Z>.89)B(0,-5,0,14,t,14,"0aaaA606");else{B(5,-4,0,l+5,t,w+1,C);if(r)B(6,-4,0,5,t*1.4,w,C)}V.forEach(v=>v[1]-=v[2]**2*t/10)}else{q=U(.05,.14);V.forEach(v=>v[1]+=G(0,v[0])*(5-v[1])*q);if(r)B(3,1,0,6,t,w,C);else S(i=>B(0,-3,i*4,4,h,1,W,2))}}else if(c==19&&Z>.7){B(0,0,0,10,10,10,W,0);B(5,1,0,1,4,.3,0,1,0,a*4);B(5,0,1,1,.3,3)}else if(c==22||c==31){b=c==31;B(b?-2:a+.5,1,0,b?.5:l,8,10,0,1,b?-l:-.25);if(b||P(.8)){B(b?2:0,-3.25,0,b?8:7,t,b?10:h,b?0:C);if(b)B(1,-3,0,4,.2,9);if(!b)B(0,-2,0,l,5,l,0,1,1)}}else if(c==23){S(i=>{B(a,-3,i*4,10,h+1,l+1,W,2);B(a,-3,i*3,8,h,l+1,"0aaaA606",2);B(0,0,i*4,h,5,t);B(0,3,i*3,4,3,t,0,1,0,-2*i)});B(0,4.5,0,4,t,5)}else if(c==24){B(-3,-1,0,3,9,w/2,C);B(1,h/2,0,8,l,l,C,0,0,a);B(4,h/2-1,0,1.5,3,l,C);if(r)B(-3,-5,0,4,l,10,C)}else if(c==26){B(0,-3,0,10,h,10,"052a3a577989a4",1,0,0,16,.42);B(0,1.5,0,4,7,l*.6);B(0,5,0,h,.8,2)}else if(c==29){B(0,-3,0,h,4,10,C);B(0,2,0,w,6,r?1:3,"0a79a1",1,a*2,0,4);if(r)B(0,-1,0,10,.45,9)}else if(c==30||c==34){b=c==30;if(b||r)B(0,-5,0,w+1,l,w+1,"0a4894a2");B(a,0,0,r?l:h,10,r?l:h,C,1,3*a);B(2*a,3,0,b?10:w,h,b?10:w,b?r?"0aa6":"0aa59409":E);if(b&&!r)B(0,-2,0,w,h,w,E)}else if(c==33){B(0,3,0,10,h,10,"0a7aa5",1,0,0,16,H);B(0,-2,0,r?l:10,8,r?l:10);B(5,3,0,1,t,5);if(r)B(0,-6,0,w,t,w)}else if(c==38){B(0,1,0,10,l,10);if(Y>.32){B(-2,2,0,5,h,10,r?W:0,1,0,0,r?16:4,.42);S(i=>B(0,-1,i*4,r?6:l,7,1))}B(3,1+l/2,0,3,t,9);for(let i=-6;i<=6;i++)B(2.5,1+l/2+t/2,.6*i,2,t/2,.25)}else if(c==39)B(0,0,0,10,10,10,"03285a88a3",1,0,0,16,H);else if(c==40||c==44){b=c==40;B(-1,2,0,b?8:6,h-1,w);B(3,2,0,5,2,h,C,0);B(-3,-1,0,2,h+1,10,W,1,2,0,12,.48);if(!b){B(-5,1,0,3,h,h);if(r)B(-1,4,0,3,2,l,C,0)}if(r)B(0,0,0,1,h,5);else{B(-1,-.7,0,2,.5,l);B(0,0,0,.5,2,l)}}else if(c==45){B(0,0,0,10,w,w,r?"0a7aa1":"0a9aa1",0);q=U(4,8);S(i=>{B(-3,i*q/2,0,1.6,q,t,i>0?A:"05aa",1,-i*l,0,4);B(-3,0,i*q/2,1.6,t,q,i>0?A:"05aa",2,-i*l,0,4)})}else if(c==53){B(0,-2,0,10,5,10,"072a6a98a1",0,0,1,8);B(-1,1,0,h,3,w);if(r)B(-1,4,0,.2,5,.3);if(Y>.6)B(0,6,0,h,9,.2,"0aa1",1,-2,0,4)}else if([17,43,50].includes(c)){B(0,0,0,10,10,10,"0a9aa8",1,0,0,16,.23);if(c!=43)B(5,2,0,t,w-3,8);for(let i=0;i<(c==43?7:3);i++)B(5,i*1.2-4,0,t,.55,7)}else if(c==20){B(0,0,0,10,5,10);for(let i=0;i<5;i++)B(4-2*i,3,0,1.7,h,9)}else if(c==42){B(-1,0,0,9,9,10,W,1,0,0,16,.26);B(4,-2,0,h,1,w);B(-2,5,0,h,t,w);if(r)B(-4,6,0,t,h,7,0,1,-1)}else{B(0,0,0,10,10,10,r?0:W,1,0,0,r?4:24,.1);if([12,25,21,35,48,54].includes(c)){h=c==12||c==25?h|0:1;for(let i=0;i<h;i++)if(h>1)B(4.9,(i+.5)*10/h-5,0,t,9/h,9);B(5.3,3,0,1,.5,h==1?7:h)}if(c==32||c==54)B(5,-1,0,1,h,h,C,0);if(c==32)B(5,3,0,1,l,l,C,0);if(c==35)B(5,0,3,1,6,.5);if(c==19)B(5,1,0,1,w,w,C,0);if(c==48)S(i=>S(j=>B(i*2,5,j*2,h-2,.5,h-2,C)))}q=U(-1,1);if([2,3,7,10,13,15,23,27,30,34,36,38,41,42].includes(c)){d1=U(-.21,.21);d2=U(-.18,.18);V.forEach(v=>{v[0]+=q*v[1]*.24;v[2]*=1+d1*v[1]/10;v[1]+=d2*v[0]})}a=D.map((_,i)=>M.min(...V.map(v=>v[i])));b=D.map((_,i)=>M.max(...V.map(v=>v[i])));return [V.map(v=>v.map((x,i)=>((x-a[i])/(b[i]-a[i])-.5)*D[i]/G(...D))),F]}
+return generate})()],[2,9750,0.10612175356258045,(()=>{
+function _G(c,s){let V=[],F=[],R=()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296,U=(a,b)=>a+(b-a)*R(),P=(p=.5)=>R()<p,M=Math,G=M.max,D=[],d="'8'['](]LNNP'_)?;6;X<X=Y=;><O>>]GXK8?0K?<O>5?.?3KRO2LYO9=9N>O]/_JOK1K2JVLP'_N3N:*4*:MS)]-U/7.9.^G.GRHQJQI4I6K6K[7P9V;Y=X,].\\<<>]:L:2<M=2G5H:G??S7O808Q9Q9S9U;W=[O.'_)?OROT+?,?O[&L(.(/'P(N(Q)1+29O=0:8=7GVJ6H=L=<VI8I8KX+7/:O8O\\:3;6;W<8<8<Y=:?^):)Z(\\OQ*:*;*[.>(2(4(4(5(T)5)T*6:';(:J:.;G<G<*<0:4;6;X<<?:=Z>>O>8L9Q>K>7D]J:?H?MHFIFI(HOIIJ(K)MK<8=:<\\=;=:>:=\\O^EVF9G;G_IZI^K=N=;O:W>2>7H\\?SJ_L_7Q7X.Q8<<:-XK8NZ8R;1:X;>H;>3L]>^7G8G9&9)9&9)9H:(-:.;,>.^=</;/</^81:4;6;X=:>;.??>3*3,4K7)3.4N3P436M7R93;U.R::/?=[LUM8M:N:+^OZO[O\\HSL5J=N=90;W>T>;9L90;.<O9T8W;6>:6M80836Z9S;6=9/_K6LVM>LYNWN8N9O[*/*O*1*3+0+Q+3,3,Z,<-Z-[<\\.[.Z/;I+IWIZJ]*X*].:N=K-LNKRLRN/(>NU*?)**++J+,,J,M-,-L*U:W;V=[O4O[?=/?K4MR)[OU,;>?MZOZ7H8G7J8.9(:I:,:0&&'G'('-(G(L)J++$J%J&,&0&L'.(/*U$/%/%P&P%1&R&R&VHPJ1J3J6KQN1L5M;LMM:;5M?9R;W>8>\\IQK2JUJ[LTOTN>.?:';':J:.;G<G<*=26L7/80:19S;:O<=:%I&J','.(,(/)O+T%L',&O&T(M(S*29?;7=9K;>9=:=<>=?_",i=(s=Math.imul(s^s>>>16,1597334677),s^=s>>>15,16*c+2*(8*R()|0)),v=d.charCodeAt(i)*64+d.charCodeAt(i+1)-2080,j=v>>10,h,w,l,t,a,b,g,r,m,p,q,z,X,Y,Z,d1,d2,H,B=(x=0,y=0,z=0,A=10,H=10,W=10,p,k=1,e=0,f=0,n=p?16:4,Hr=1)=>{let o=V.length,q,u,m,J,I,L,T,K,Jn;p=p||"0aaa";Jn=p[0]==p[p.length-2];for(let i=0;i<p.length;i+=2){q=parseInt(p[i],16)/10-.5;u=parseInt(p[i+1],16)/10*(n==4?1.41421356237:1);for(let j=0;j<n;j++){m=(j+.5)*6.28318530718/n;J=.5*u*M.cos(m);I=.5*u*M.sin(m)*(k==1?1:-1);if(Hr!=1){K=v=>M.sign(v)*(.5*u)*(M.abs(2*v/u)**Hr);J=K(J);I=K(I)}V.push([x+A*(k?J:q)+q*e,y+H*(k==1?q:k?I:J)+q*(k==1?0:f),z+W*(k==2?q:I)+q*(k==1?f:0)]);L=o+i*n/2+j;T=o+i*n/2+(j+1)%n;if(i)F.push([L-n,L,T],[L-n,T,T-n]);if(Jn){if(i==p.length-2)F.push([L,o+j,o+(j+1)%n],[L,o+(j+1)%n,T])}else if(j>0&&j<n-1){if(!i)F.push([o,L,T]);if(i==p.length-2)F.push([L-j,T,L])}}}},S=fn=>{fn(-1);fn(1)},E="0216385a7896a2",C="0aaa",A="0aa5",W="082a8aa8";D[j]=1;D[(j+1)%3]=((v>>5&31)/31)**2;D[(j+2)%3]=((v&31)/31)**2;[X,Y,Z]=D=D.map(x=>x*U(.9,1.1));h=U(3,6);w=U(5,9);l=U(1,3);t=U(.5,1);a=U(-1,1);r=P();H=U(.12,.43);if(c==0){m=U(.6,1.6);q=U(-2,0);B(0,q,0,10,h/1.65,m,"01297a98a2",0,0,-1);z=U(-1.4,1.5);a+=.2;S(i=>{B(a,q,2.5*i,l+.9,t,5,i>0?"0aa3":"03aa",2,-i*l,i*z,4);B(-3.9,q+1,i,1.2,.55,2,i>0?A:"05aa",2,-i,.4*i,4);if(r)B(a+.5,q-.94+z*l/10,i*l/2,2.1,2,.68,"056aa8",0)});B(-4,q+h/2,0,1.8,h,.24,"0aa5",1,-1)}else if([1,3,4,10,37,41].includes(c)){b=c==37;g=c==10;m=c==3;p=c==4;q=g?1:p||m?H:c==1&&r?.35:1;B(0,0,0,10,10,10,g?r?"0427588aa9863613":"06297aaa9915":p?r?"0a9aaa983717":"08aaa926":b?r?"082a9aa99818":"0aaa9919":c==41?r?"076a999724":"05295a899716":r?"09aaa918":"07aaa915",1,0,0,20,q);if(b){z=U(6.6,9.3);B(z,0,0,t,h+1.5,t,C);S(i=>B((z+4)/2,i*h/2,0,z-3.5,t+1,t+1,C,0,0,-i*t))}if(c==1&&P(.25))B(0,5,0,10,1,10,W,1,0,0,16,q);if(m&&r&&Y>.62){S(i=>B(0,8,i*4.75,1,8,.6));B(0,11,0,1,.8,10)}if(m&&P(.5))S(i=>S(j=>B(i*4.6,0,j*2,t,10,.4)));if(!b&&!g&&P(.5))B(0,5,0,10.5,t,10.5,"0aaaA909",1,0,0,20,q)}else if(c==2){B(0,-2,0,10,h+2,10,r?W:"09aa",1,a,0,16,H);if(r)B(4,-2,0,3,h-1,w,W,1,a,0,12,H);S(i=>{S(j=>B(i*3,2,j*2.5,t,6,.45));B(i*3,5,0,t,.5,5.5)})}else if(c==5){B(0,-2,0,10,l+1,10,W,1,0,0,16,.27);B(-4.7,0,0,t,w,10);if(r)B(4.7,-2,0,t,h,10);S(i=>B(-3,(l-2)/2,i*2,2,1,4,E,1,0,0,12,.5));m=Y>.79&&P(.7);if(m)B(0,3,0,10,2,10);S(i=>S(j=>B(i*4.5,m?0:-2,j*4.5,.8,m?9:6,.8)))}else if([6,18,47,49].includes(c)){b=c==49||c==6&&Y<.34;g=c==47||c==18&&X>.85;h=b?9:U(4,5.5);z=g?l+1:t;m=c==49&&X>.8&&r;B(0,h,0,10,z,10,m?C:g?W:0,1,0,0,m?16:g?16:4,g?.28:1);if(!b){q=10-h;S(i=>B(-4,h+q/2,i*4,t,q,t,0,1,-1));B(-4.3,g||r?10-q/2:9-q/5,0,g?l:1,g||r?q:q*.5,10,g?W:0,1,-1,0,g?16:4,.32)}if(g||c==18&&r)S(i=>B(0,h+1,i*4,9,g?4:2,l));if(g){B(0,h-1,0,9,3,9);if(c==47&&r)S(i=>B(0,h+1,2*i,8,1.4,4,W,1,0,0,16,.32));if(c==47&&P(.25))B(3,h,3,11,z,4,W,1,0,0,16,.23)}else if(m){B(0,h/2,0,l,h,l,C);B(0,0,0,h/2,.5,h/2,C)}else{a*=1.2;z=U(3,4.3);if(b||P(.25))S(i=>B(0,h-1,i*z,z*2+l/2,l,t));S(i=>S(j=>B(i*z,h/2,j*z,t,h,t,0,1,i*a,j*a)))}}else if(c==7){B(-1,-1,0,w,7,8,r?0:C);B(0,3.5,0,10,3,10,"0aa1",1,0,0,r?4:12);B(w/2,-1,0,3,.5,.5,C,0);B((w-1)/2,1,0,1,2,2,"0aaaA707",0)}else if(c==8){S(i=>B(0,0,i*5,10,10,t));if(r)B(-5,0,0,.4,10,10);h=h|0;for(let i=0;i<=h;i++)B(0,10*i/h-5,0,10,.5,10);if(Z>.8)B(0,0,0,10,10,.5);if(P(.45))for(let i=0;i<h;i++)B(0,(i+.4)*10/h-5,a,8,7/h,w/2)}else if([9,14,28,51].includes(c))B(0,0,0,10,10,10,c==9?r?"092a6a8485a5":"095a7393a4":c==14?r?"081a9aa8":"082a9aa8":c==28?r?"05294a678385a5":"04296a88a7953331":r?"0a767aa1":"0a8596a1",1,0,0,c==51&&P()?4:20);else if([11,16,36,46,52].includes(c)){g=c==36;b=c==16;m=c==46;p=c==52;h=g?U(4.6,6):b?U(3.4,4.5):m?U(2.2,4):U(2,3.5);if(g){B(-.4,-.7,0,4,5,w-2,E);B(-1.3,1,0,5,1.5,w-2,W,0);B(.5,1,0,3,h/2,w,E,1);if(r)B(-.4,-2,1,5,1,l,C,0);B(2.6,1,0,.7,7,1.3,0,1,-1.6);B(2,4,0,.35,.6,U(7,13));if(P(.45))S(i=>B(1.7,4,i*4,.5,l,.6,0,1,0,i*.5));B(2.4,2,0,l,2,3,C,0);B(-2,-1,0,.7,4,1.3,0,1,2.6)}else if(b){B(0,-1.5,0,10,h,10,"072a8aa8",0,0,0,16,H+.25);B(-.7+a*.6,h*.45-.3,0,w,l+2.5,9,"0aa6",1,-.6,0,16,H+.09);if(P(.32))B(-3,.5,0,3,h,9,W,1,0,0,16,H)}else if(m){B(0,1,0,10,t,10,"032a8aa3",0,0,0,12,.45);q=U(.2,2.1);V.forEach(v=>v[1]+=q*G(0,M.abs(v[0])-3.2))}else{B(0,1,0,10,7,10,W,0,0,0,16,.21);if(p)B(0,-2,0,w,4,8);if(r)B(-1,4.6,0,h,.6,w);S(j=>B(0,1.7,j*4.8,8,2,.6))}q=U(2.7,3.5);S(i=>{if(g)B(i*3.3,-2.5,0,3,h,l,C,2);else{if(m)B(q*i,-.3,0,t,2.7,8);S(j=>B(q*i,m?-2:-3,j*(m?3.5:4),b?1.5:m?.67:1,h,m?2.5:2,C,2))}})}else if(c==13){q=U(3,7);B(-2,0,0,q,9,10,W,1,0,0,16,H);B(2,0,a,6,w,w-1,W,0);B(4,0,a,3,w-1,w-2,"0aaaA707",0);B(-1,5,0,l,2,3);if(r)B(0,-.5,-3.6,h,w,3,W,1,0,0,12,.46)}else if(c==15||c==27){b=c==15;B(0,0,0,10,10,10,r?"9285773808094a7987a3":"927638090a5a7896a2",1,a,0,24);if(b){if(Z>.89)B(0,-5,0,14,t,14,"0aaaA606");else{B(5,-4,0,l+5,t,w+1,C);if(r)B(6,-4,0,5,t*1.4,w,C)}V.forEach(v=>v[1]-=v[2]**2*t/10)}else{q=U(.05,.14);V.forEach(v=>v[1]+=G(0,v[0])*(5-v[1])*q);if(r)B(3,1,0,6,t,w,C);else S(i=>B(0,-3,i*4,4,h,1,W,2))}}else if(c==19&&Z>.7){B(0,0,0,10,10,10,W,0);B(5,1,0,1,4,.3,0,1,0,a*4);B(5,0,1,1,.3,3)}else if(c==22||c==31){b=c==31;B(b?-2:a+.5,1,0,b?.5:l,8,10,0,1,b?-l:-.25);if(b||P(.8)){B(b?2:0,-3.25,0,b?8:7,t,b?10:h,b?0:C);if(b)B(1,-3,0,4,.2,9);if(!b)B(0,-2,0,l,5,l,0,1,1)}}else if(c==23){S(i=>{B(a,-3,i*4,10,h+1,l+1,W,2);B(a,-3,i*3,8,h,l+1,"0aaaA606",2);B(0,0,i*4,h,5,t);B(0,3,i*3,4,3,t,0,1,0,-2*i)});B(0,4.5,0,4,t,5)}else if(c==24){B(-3,-1,0,3,9,w/2,C);B(1,h/2,0,8,l,l,C,0,0,a);B(4,h/2-1,0,1.5,3,l,C);if(r)B(-3,-5,0,4,l,10,C)}else if(c==26){B(0,-3,0,10,h,10,"052a3a577989a4",1,0,0,16,.42);B(0,1.5,0,4,7,l*.6);B(0,5,0,h,.8,2)}else if(c==29){B(0,-3,0,h,4,10,C);B(0,2,0,w,6,r?1:3,"0a79a1",1,a*2,0,4);if(r)B(0,-1,0,10,.45,9)}else if(c==30||c==34){b=c==30;if(b||r)B(0,-5,0,w+1,l,w+1,"0a4894a2");B(a,0,0,r?l:h,10,r?l:h,C,1,3*a);B(2*a,3,0,b?10:w,h,b?10:w,b?r?"0aa6":"0aa59409":E);if(b&&!r)B(0,-2,0,w,h,w,E)}else if(c==33){B(0,3,0,10,h,10,"0a7aa5",1,0,0,16,H);B(0,-2,0,r?l:10,8,r?l:10);B(5,3,0,1,t,5);if(r)B(0,-6,0,w,t,w)}else if(c==38){B(0,1,0,10,l,10);if(Y>.32){B(-2,2,0,5,h,10,r?W:0,1,0,0,r?16:4,.42);S(i=>B(0,-1,i*4,r?6:l,7,1))}B(3,1+l/2,0,3,t,9);for(let i=-6;i<=6;i++)B(2.5,1+l/2+t/2,.6*i,2,t/2,.25)}else if(c==39)B(0,0,0,10,10,10,"03285a88a3",1,0,0,16,H);else if(c==40||c==44){b=c==40;B(-1,2,0,b?8:6,h-1,w);B(3,2,0,5,2,h,C,0);B(-3,-1,0,2,h+1,10,W,1,2,0,12,.48);if(!b){B(-5,1,0,3,h,h);if(r)B(-1,4,0,3,2,l,C,0)}if(r)B(0,0,0,1,h,5);else{B(-1,-.7,0,2,.5,l);B(0,0,0,.5,2,l)}}else if(c==45){B(0,0,0,10,w,w,r?"0a7aa1":"0a9aa1",0);q=U(4,8);S(i=>{B(-3,i*q/2,0,1.6,q,t,i>0?A:"05aa",1,-i*l,0,4);B(-3,0,i*q/2,1.6,t,q,i>0?A:"05aa",2,-i*l,0,4)})}else if(c==53){B(0,-2,0,10,5,10,"072a6a98a1",0,0,1,8);B(-1,1,0,h,3,w);if(r)B(-1,4,0,.2,5,.3);if(Y>.6)B(0,6,0,h,9,.2,"0aa1",1,-2,0,4)}else if([17,43,50].includes(c)){B(0,0,0,10,10,10,"0a9aa8",1,0,0,16,.23);if(c!=43)B(5,2,0,t,w-3,8);for(let i=0;i<(c==43?7:3);i++)B(5,i*1.2-4,0,t,.55,7)}else if(c==20){B(0,0,0,10,5,10);for(let i=0;i<5;i++)B(4-2*i,3,0,1.7,h,9)}else if(c==42){B(-1,0,0,9,9,10,W,1,0,0,16,.26);B(4,-2,0,h,1,w);B(-2,5,0,h,t,w);if(r)B(-4,6,0,t,h,7,0,1,-1)}else{B(0,0,0,10,10,10,r?0:W,1,0,0,r?4:24,.1);if([12,25,21,35,48,54].includes(c)){h=c==12||c==25?h|0:1;for(let i=0;i<h;i++)if(h>1)B(4.9,(i+.5)*10/h-5,0,t,9/h,9);B(5.3,3,0,1,.5,h==1?7:h)}if(c==32||c==54)B(5,-1,0,1,h,h,C,0);if(c==32)B(5,3,0,1,l,l,C,0);if(c==35)B(5,0,3,1,6,.5);if(c==19)B(5,1,0,1,w,w,C,0);if(c==48)S(i=>S(j=>B(i*2,5,j*2,h-2,.5,h-2,C)))}q=U(-1,1);if([2,3,7,10,13,15,23,27,30,34,36,38,41,42].includes(c)){d1=U(-.21,.21);d2=U(-.18,.18);V.forEach(v=>{v[0]+=q*v[1]*.24;v[2]*=1+d1*v[1]/10;v[1]+=d2*v[0]})}a=D.map((_,i)=>M.min(...V.map(v=>v[i])));b=D.map((_,i)=>M.max(...V.map(v=>v[i])));return [V.map(v=>v.map((x,i)=>((x-a[i])/(b[i]-a[i])-.5)*D[i]/G(...D))),F]}
+function generate(c,s){let [v,f]=_G(c,s),m=Math,r=()=>((s=m.imul(s^s>>>16,1597334677)>>>0)/2147483648-1),g=i=>'0?87on`o3`colP0?o00L0\\07_0<o0<ko<<1<oPcP0T0<`4P\\_o<2103oco1<0?05c0oO0?<2`<<<lo<3coo_`oa02o0S430_c0?0Y]o<>70?0<'.charCodeAt(c*2+i)-48,n=0
+for(let j=0;j<3;j++){
+let k=i=>g(i)>>2*j&3,h=m.max(...v.map(p=>p[j])),a=[1,.87,1.15,m.exp(.37*r())][k(0)],b=[0,-.22,.22,.55*r()][k(1)]
+n=m.max(n,a*h)
+for(let p of v){let x=p[j];p[j]=a*(x+b*(h-m.abs(x))*(j==2?x/h:1))}
+}
+return [v.map(p=>p.map(x=>x/n/2)),f]}
+
+return generate})()]]]
+]
+const $=id=>document.getElementById(id),C=$('classSel'),Q=$('seed')
+classes.forEach(n=>C.add(new Option(n)))
+C.selectedIndex=18
+let az=1,el=.42,timer=0,frame=0
+const tiles=[]
+for(const [i,group] of programs.entries()){
+ let card=document.createElement('article')
+ if(group[1])card.className='won'
+ card.innerHTML='<div><h2>'+group[0]+'</h2><small class="label">'+(group[1]?'新程序胜者':i==3?'上一轮对照':'独立程序')+'</small></div>'
+ for(const [gen,bytes,mmd,generate] of group[2]){
+  let fig=document.createElement('figure')
+  if(gen)fig.className='after'
+  fig.innerHTML='<figcaption><strong>'+(gen?'变异第 '+gen+' 代':'原稿')+'</strong><a>OBJ ↓</a></figcaption><canvas width="360" height="360"></canvas><div class="meta"><span>开发 MMD² <strong>'+mmd.toFixed(4)+'</strong></span><code>'+bytes+' B</code></div>'
+  let canvas=fig.querySelector('canvas')
+  tiles.push({generate,canvas,link:fig.querySelector('a'),name:group[0]+'-g'+gen})
+  canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){az+=e.movementX*.012;el+=e.movementY*.012;redraw()}}
+  canvas.ondblclick=reset
+  card.append(fig)
+ }
+ $('grid').append(card)
+}
+function draw(){frame=0;for(const t of tiles)paint(t.canvas.getContext('2d'),360,t.mesh,az,el)}
+function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
+function run(){
+ const c=C.selectedIndex,s=+Q.value|0
+ Q.value=s
+ for(const t of tiles){
+  t.mesh=t.generate(c,s)
+  t.link.download=t.name+'-'+classes[c]+'-'+s+'.obj'
+  t.link.href='data:text/plain,'+encodeURIComponent(obj(t.mesh))
+ }
+ draw()
+}
+function stop(){clearInterval(timer);timer=0;$('orbit').textContent='自动旋转'}
+function reset(){stop();az=1;el=.42;draw()}
+$('orbit').onclick=()=>{if(timer)return stop();$('orbit').textContent='暂停';timer=setInterval(()=>{az+=.023;redraw()},40)}
+$('forward').onclick=()=>{C.selectedIndex=(C.selectedIndex+1)%classes.length;run()}
+$('sample').onclick=()=>{Q.stepUp();run()}
+$('reset').onclick=reset
+C.onchange=Q.onchange=run
+run()
+</script></html>

@@ -1,0 +1,45 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Mini3D</title>
+<style>
+body{background:#f2f2ec;color:#193349;text-align:center;font:14px monospace;margin:4vh auto}
+canvas{display:block;width:min(90vw,62vh);margin:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 25px 14px #28466926)}
+select,button,a,#Q{font:inherit;color:inherit;padding:9px;border:1px solid #b3beba;border-radius:8px;background:#fff;cursor:pointer}
+button{background:#e34b24;color:white;border-color:transparent}
+#Q{width:67px}
+b{font:bold 23px Arial;letter-spacing:-1px}
+#T{width:min(50vw,272px);vertical-align:middle;accent-color:#e34b24}
+</style>
+<b>Mini3D</b> &nbsp; / &nbsp; ShapeNetPart &nbsp; @SIZE@ B
+<canvas width=640 height=640 id=C></canvas>
+<select id=S onchange=run()></select>
+<input id=Q type=number value=398 step=1 title=Seed onchange=run()>
+<button onclick="Q.stepUp();T.value=9;run()">Next</button>
+<a id=L>OBJ &darr;</a>
+<p>Noise <input type=range min=0 max=9 value=9 id=T oninput=run()> Shape
+ <a onclick="play()">&#9654;</a>
+<p id=R></p>
+<script>
+@KERNEL@
+@PAINT@
+let a=.65,b=.47,M,timer
+function play(){
+clearInterval(timer)
+T.value=0
+run()
+timer=setInterval(()=>{T.stepUp();run();if(+T.value==9)clearInterval(timer)},210)
+}
+classes.forEach(c=>S.add(new Option(c)))
+function draw(){paint(C.getContext('2d'),640,M,a,b)}
+function run(){
+let seed=+Q.value|0
+Q.value=seed
+M=generate(S.selectedIndex,seed,+T.value)
+draw()
+R.textContent='Step '+T.value+'/9  /  '+M[1].length+' faces  /  Drag to orbit'
+L.download=S.value+'-'+seed+'-'+T.value+'.obj'
+L.href='data:text/plain,'+encodeURIComponent(obj(M))
+}
+C.ondblclick=()=>{a=.65;b=.47;draw()}
+C.onpointerdown=e=>C.setPointerCapture(e.pointerId)
+C.onpointermove=e=>{if(C.hasPointerCapture(e.pointerId)){a+=e.movementX/99;b+=e.movementY/99;draw()}}
+run()
+</script>

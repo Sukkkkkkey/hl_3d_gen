@@ -1,0 +1,822 @@
+{
+  "sha256": "49a55c8b260691a14e6818ae3a5a6c80f5043a052fc2575dadd6f795eb49e823",
+  "seeds": [
+    398,
+    461
+  ],
+  "real_diversity": 0.24862733343616128,
+  "macro": {
+    "fixed": {
+      "mmd2": 0.497186329215765,
+      "recall_distance": 0.20315185142681003,
+      "precision_distance": 0.04524359852075577,
+      "diversity": 4.470348358154297e-08,
+      "nn_label": 1.0,
+      "unique": 1.0
+    },
+    "one": {
+      "mmd2": 0.36781965754926205,
+      "recall_distance": 0.15663661854341626,
+      "precision_distance": 0.04556062200572342,
+      "diversity": 0.021572118395852158,
+      "nn_label": 0.9990234375,
+      "unique": 64.0
+    },
+    "direct": {
+      "mmd2": 0.14928104169666767,
+      "recall_distance": 0.10573747265152633,
+      "precision_distance": 0.06380934070330113,
+      "diversity": 0.14950729510746896,
+      "nn_label": 0.95703125,
+      "unique": 64.0
+    },
+    "ddim9": {
+      "mmd2": 0.17309903725981712,
+      "recall_distance": 0.10953859647270292,
+      "precision_distance": 0.060789960029069334,
+      "diversity": 0.1253994760918431,
+      "nn_label": 0.966796875,
+      "unique": 64.0
+    }
+  },
+  "classes": {
+    "Airplane": {
+      "n_test": 341,
+      "real_diversity": 0.18331991136074066,
+      "fixed": {
+        "mmd2": 0.47153598070144653,
+        "recall_distance": 0.14660224318504333,
+        "precision_distance": 0.04572564363479614,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          400
+        ]
+      },
+      "one": {
+        "mmd2": 0.4038069248199463,
+        "recall_distance": 0.12571533024311066,
+        "precision_distance": 0.040208734571933746,
+        "diversity": 0.003550430526956916,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          400
+        ]
+      },
+      "direct": {
+        "mmd2": 0.14545536041259766,
+        "recall_distance": 0.0692291110754013,
+        "precision_distance": 0.04243951290845871,
+        "diversity": 0.09373365342617035,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          256,
+          400
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.18404990434646606,
+        "recall_distance": 0.07070645689964294,
+        "precision_distance": 0.03975526988506317,
+        "diversity": 0.06877866387367249,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          256,
+          400
+        ]
+      }
+    },
+    "Bag": {
+      "n_test": 14,
+      "real_diversity": 0.3053118884563446,
+      "fixed": {
+        "mmd2": 0.7320253252983093,
+        "recall_distance": 0.28840842843055725,
+        "precision_distance": 0.10982698202133179,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          124
+        ]
+      },
+      "one": {
+        "mmd2": 0.5850790143013,
+        "recall_distance": 0.21261771023273468,
+        "precision_distance": 0.11947252601385117,
+        "diversity": 0.0321451872587204,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          124
+        ]
+      },
+      "direct": {
+        "mmd2": 0.16274797916412354,
+        "recall_distance": 0.1229657456278801,
+        "precision_distance": 0.14180682599544525,
+        "diversity": 0.23845084011554718,
+        "nn_label": 0.84375,
+        "unique": 64,
+        "face_counts": [
+          124
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.1971086859703064,
+        "recall_distance": 0.13115724921226501,
+        "precision_distance": 0.13807204365730286,
+        "diversity": 0.20104098320007324,
+        "nn_label": 0.90625,
+        "unique": 64,
+        "face_counts": [
+          124
+        ]
+      }
+    },
+    "Cap": {
+      "n_test": 11,
+      "real_diversity": 0.3961454927921295,
+      "fixed": {
+        "mmd2": 0.7225437760353088,
+        "recall_distance": 0.3357679545879364,
+        "precision_distance": 0.10982620716094971,
+        "diversity": 5.960464477539063e-08,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          216
+        ]
+      },
+      "one": {
+        "mmd2": 0.7057621479034424,
+        "recall_distance": 0.31329643726348877,
+        "precision_distance": 0.11946457624435425,
+        "diversity": 0.0035127047449350357,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          216
+        ]
+      },
+      "direct": {
+        "mmd2": 0.46618127822875977,
+        "recall_distance": 0.27628934383392334,
+        "precision_distance": 0.14221401512622833,
+        "diversity": 0.07751664519309998,
+        "nn_label": 0.875,
+        "unique": 64,
+        "face_counts": [
+          216
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.4918813109397888,
+        "recall_distance": 0.27633294463157654,
+        "precision_distance": 0.1360948085784912,
+        "diversity": 0.06584849953651428,
+        "nn_label": 0.953125,
+        "unique": 64,
+        "face_counts": [
+          216
+        ]
+      }
+    },
+    "Car": {
+      "n_test": 158,
+      "real_diversity": 0.09100945293903351,
+      "fixed": {
+        "mmd2": 0.3536534309387207,
+        "recall_distance": 0.08326102793216705,
+        "precision_distance": 0.036457598209381104,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          384
+        ]
+      },
+      "one": {
+        "mmd2": 0.1860959529876709,
+        "recall_distance": 0.056636109948158264,
+        "precision_distance": 0.021030709147453308,
+        "diversity": 0.0009639616473577917,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          384
+        ]
+      },
+      "direct": {
+        "mmd2": 0.10245370864868164,
+        "recall_distance": 0.041462235152721405,
+        "precision_distance": 0.02564883604645729,
+        "diversity": 0.04247969016432762,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          384
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.12023425102233887,
+        "recall_distance": 0.04119182378053665,
+        "precision_distance": 0.02430274523794651,
+        "diversity": 0.027061568573117256,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          384
+        ]
+      }
+    },
+    "Chair": {
+      "n_test": 704,
+      "real_diversity": 0.38469094038009644,
+      "fixed": {
+        "mmd2": 0.6045675873756409,
+        "recall_distance": 0.28674304485321045,
+        "precision_distance": 0.034032464027404785,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          100
+        ]
+      },
+      "one": {
+        "mmd2": 0.47826385498046875,
+        "recall_distance": 0.21774478256702423,
+        "precision_distance": 0.037836067378520966,
+        "diversity": 0.014824438840150833,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          100
+        ]
+      },
+      "direct": {
+        "mmd2": 0.06848448514938354,
+        "recall_distance": 0.1365330070257187,
+        "precision_distance": 0.07304173707962036,
+        "diversity": 0.2956865727901459,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          100,
+          192
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.0863262414932251,
+        "recall_distance": 0.13509465754032135,
+        "precision_distance": 0.06977034360170364,
+        "diversity": 0.26512062549591064,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          100,
+          192
+        ]
+      }
+    },
+    "Headphones": {
+      "n_test": 14,
+      "real_diversity": 0.43105122447013855,
+      "fixed": {
+        "mmd2": 0.6882480978965759,
+        "recall_distance": 0.3292553722858429,
+        "precision_distance": 0.10452938079833984,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          316
+        ]
+      },
+      "one": {
+        "mmd2": 0.47649651765823364,
+        "recall_distance": 0.25062280893325806,
+        "precision_distance": 0.09983261674642563,
+        "diversity": 0.029363436624407768,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          316
+        ]
+      },
+      "direct": {
+        "mmd2": 0.17023682594299316,
+        "recall_distance": 0.16934630274772644,
+        "precision_distance": 0.1504094898700714,
+        "diversity": 0.26290661096572876,
+        "nn_label": 0.8125,
+        "unique": 64,
+        "face_counts": [
+          316
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.17982101440429688,
+        "recall_distance": 0.17184874415397644,
+        "precision_distance": 0.1402282565832138,
+        "diversity": 0.22836045920848846,
+        "nn_label": 0.859375,
+        "unique": 64,
+        "face_counts": [
+          316
+        ]
+      }
+    },
+    "Guitar": {
+      "n_test": 159,
+      "real_diversity": 0.061036333441734314,
+      "fixed": {
+        "mmd2": 0.1478590965270996,
+        "recall_distance": 0.04248753562569618,
+        "precision_distance": 0.008748888969421387,
+        "diversity": 5.960464477539063e-08,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          208
+        ]
+      },
+      "one": {
+        "mmd2": 0.10219752788543701,
+        "recall_distance": 0.03563019633293152,
+        "precision_distance": 0.007065717130899429,
+        "diversity": 0.0008297827444039285,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          208
+        ]
+      },
+      "direct": {
+        "mmd2": 0.07540524005889893,
+        "recall_distance": 0.028491608798503876,
+        "precision_distance": 0.010545087978243828,
+        "diversity": 0.015346335247159004,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          208
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.08392965793609619,
+        "recall_distance": 0.0293854009360075,
+        "precision_distance": 0.010767397470772266,
+        "diversity": 0.012790688313543797,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          208
+        ]
+      }
+    },
+    "Knife": {
+      "n_test": 80,
+      "real_diversity": 0.06559771299362183,
+      "fixed": {
+        "mmd2": 0.16603457927703857,
+        "recall_distance": 0.04657595232129097,
+        "precision_distance": 0.012947797775268555,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          84
+        ]
+      },
+      "one": {
+        "mmd2": 0.1626584529876709,
+        "recall_distance": 0.03957316279411316,
+        "precision_distance": 0.01421672198921442,
+        "diversity": 0.00454175379127264,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          84
+        ]
+      },
+      "direct": {
+        "mmd2": 0.08179807662963867,
+        "recall_distance": 0.030478432774543762,
+        "precision_distance": 0.019846685230731964,
+        "diversity": 0.04087996110320091,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          84
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.09278130531311035,
+        "recall_distance": 0.030872538685798645,
+        "precision_distance": 0.017165739089250565,
+        "diversity": 0.030240286141633987,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          84
+        ]
+      }
+    },
+    "Lamp": {
+      "n_test": 286,
+      "real_diversity": 0.5691666007041931,
+      "fixed": {
+        "mmd2": 0.7551906108856201,
+        "recall_distance": 0.46727341413497925,
+        "precision_distance": 0.03624624013900757,
+        "diversity": 1.1920928955078125e-07,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          224
+        ]
+      },
+      "one": {
+        "mmd2": 0.3290037214756012,
+        "recall_distance": 0.36407801508903503,
+        "precision_distance": 0.08363860845565796,
+        "diversity": 0.17116379737854004,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          224,
+          240
+        ]
+      },
+      "direct": {
+        "mmd2": 0.08328965306282043,
+        "recall_distance": 0.2794472873210907,
+        "precision_distance": 0.14067359268665314,
+        "diversity": 0.3728645443916321,
+        "nn_label": 0.953125,
+        "unique": 64,
+        "face_counts": [
+          224,
+          240
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.0944811999797821,
+        "recall_distance": 0.285358190536499,
+        "precision_distance": 0.1334729790687561,
+        "diversity": 0.3480626940727234,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          224,
+          240
+        ]
+      }
+    },
+    "Laptop": {
+      "n_test": 83,
+      "real_diversity": 0.30636054277420044,
+      "fixed": {
+        "mmd2": 0.45383375883102417,
+        "recall_distance": 0.19564437866210938,
+        "precision_distance": 0.03523659706115723,
+        "diversity": 2.384185791015625e-07,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          48
+        ]
+      },
+      "one": {
+        "mmd2": 0.5138238072395325,
+        "recall_distance": 0.17762094736099243,
+        "precision_distance": 0.05160354822874069,
+        "diversity": 0.004807240795344114,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          48
+        ]
+      },
+      "direct": {
+        "mmd2": 0.17338991165161133,
+        "recall_distance": 0.08249223977327347,
+        "precision_distance": 0.05463937669992447,
+        "diversity": 0.16785964369773865,
+        "nn_label": 0.9375,
+        "unique": 64,
+        "face_counts": [
+          48
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.21439892053604126,
+        "recall_distance": 0.09199348837137222,
+        "precision_distance": 0.05247559770941734,
+        "diversity": 0.11885719001293182,
+        "nn_label": 0.890625,
+        "unique": 64,
+        "face_counts": [
+          48
+        ]
+      }
+    },
+    "Motorbike": {
+      "n_test": 51,
+      "real_diversity": 0.07527966052293777,
+      "fixed": {
+        "mmd2": 0.5271332263946533,
+        "recall_distance": 0.0979030653834343,
+        "precision_distance": 0.057172179222106934,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          344
+        ]
+      },
+      "one": {
+        "mmd2": 0.36349666118621826,
+        "recall_distance": 0.06901951134204865,
+        "precision_distance": 0.03944353759288788,
+        "diversity": 0.0015373984351754189,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          344
+        ]
+      },
+      "direct": {
+        "mmd2": 0.2429215908050537,
+        "recall_distance": 0.04645978659391403,
+        "precision_distance": 0.047571927309036255,
+        "diversity": 0.04695480689406395,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          344
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.2768596410751343,
+        "recall_distance": 0.0489889420568943,
+        "precision_distance": 0.04665573686361313,
+        "diversity": 0.034297917038202286,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          344
+        ]
+      }
+    },
+    "Mug": {
+      "n_test": 38,
+      "real_diversity": 0.19110144674777985,
+      "fixed": {
+        "mmd2": 0.3263256549835205,
+        "recall_distance": 0.12008900195360184,
+        "precision_distance": 0.024393916130065918,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          200
+        ]
+      },
+      "one": {
+        "mmd2": 0.25148940086364746,
+        "recall_distance": 0.099296435713768,
+        "precision_distance": 0.018822096288204193,
+        "diversity": 0.0047705285251140594,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          200
+        ]
+      },
+      "direct": {
+        "mmd2": 0.05625420808792114,
+        "recall_distance": 0.059806033968925476,
+        "precision_distance": 0.04005185142159462,
+        "diversity": 0.12498859316110611,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          200
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.08753395080566406,
+        "recall_distance": 0.06624756008386612,
+        "precision_distance": 0.03159654513001442,
+        "diversity": 0.07368981838226318,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          200
+        ]
+      }
+    },
+    "Pistol": {
+      "n_test": 44,
+      "real_diversity": 0.1959177404642105,
+      "fixed": {
+        "mmd2": 0.4679529070854187,
+        "recall_distance": 0.16158461570739746,
+        "precision_distance": 0.029215216636657715,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          64
+        ]
+      },
+      "one": {
+        "mmd2": 0.3777703046798706,
+        "recall_distance": 0.11947988718748093,
+        "precision_distance": 0.0352964848279953,
+        "diversity": 0.007504359353333712,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          64
+        ]
+      },
+      "direct": {
+        "mmd2": 0.16384947299957275,
+        "recall_distance": 0.07119042426347733,
+        "precision_distance": 0.04365866258740425,
+        "diversity": 0.09567969292402267,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          64
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.20737296342849731,
+        "recall_distance": 0.07476403564214706,
+        "precision_distance": 0.04253153130412102,
+        "diversity": 0.07068508118391037,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          64
+        ]
+      }
+    },
+    "Rocket": {
+      "n_test": 12,
+      "real_diversity": 0.0808672308921814,
+      "fixed": {
+        "mmd2": 0.5359327793121338,
+        "recall_distance": 0.10597137361764908,
+        "precision_distance": 0.0510103702545166,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          204
+        ]
+      },
+      "one": {
+        "mmd2": 0.2851905822753906,
+        "recall_distance": 0.0619412362575531,
+        "precision_distance": 0.021082719787955284,
+        "diversity": 0.003485246328637004,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          204
+        ]
+      },
+      "direct": {
+        "mmd2": 0.21870052814483643,
+        "recall_distance": 0.05531342700123787,
+        "precision_distance": 0.030316710472106934,
+        "diversity": 0.04061773046851158,
+        "nn_label": 0.9375,
+        "unique": 64,
+        "face_counts": [
+          204
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.23688042163848877,
+        "recall_distance": 0.056463953107595444,
+        "precision_distance": 0.034447941929101944,
+        "diversity": 0.04117613658308983,
+        "nn_label": 0.890625,
+        "unique": 64,
+        "face_counts": [
+          204
+        ]
+      }
+    },
+    "Skateboard": {
+      "n_test": 31,
+      "real_diversity": 0.12906168401241302,
+      "fixed": {
+        "mmd2": 0.2328202724456787,
+        "recall_distance": 0.08405927568674088,
+        "precision_distance": 0.011609435081481934,
+        "diversity": 2.384185791015625e-07,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          308
+        ]
+      },
+      "one": {
+        "mmd2": 0.15600144863128662,
+        "recall_distance": 0.06816382706165314,
+        "precision_distance": 0.003851226530969143,
+        "diversity": 0.0008795384201221168,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          308
+        ]
+      },
+      "direct": {
+        "mmd2": 0.09108483791351318,
+        "recall_distance": 0.03809022158384323,
+        "precision_distance": 0.013599351048469543,
+        "diversity": 0.0302236620336771,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          308
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.10899269580841064,
+        "recall_distance": 0.04618550091981888,
+        "precision_distance": 0.013228220865130424,
+        "diversity": 0.02324354276061058,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          308
+        ]
+      }
+    },
+    "Table": {
+      "n_test": 848,
+      "real_diversity": 0.512119472026825,
+      "fixed": {
+        "mmd2": 0.7693241834640503,
+        "recall_distance": 0.4588029384613037,
+        "precision_distance": 0.016918659210205078,
+        "diversity": 0.0,
+        "nn_label": 1.0,
+        "unique": 1,
+        "face_counts": [
+          60
+        ]
+      },
+      "one": {
+        "mmd2": 0.5079782009124756,
+        "recall_distance": 0.29474949836730957,
+        "precision_distance": 0.016104061156511307,
+        "diversity": 0.06127408891916275,
+        "nn_label": 1.0,
+        "unique": 64,
+        "face_counts": [
+          60,
+          244
+        ]
+      },
+      "direct": {
+        "mmd2": 0.08624351024627686,
+        "recall_distance": 0.1842043548822403,
+        "precision_distance": 0.04448578879237175,
+        "diversity": 0.4459277391433716,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          60,
+          244
+        ]
+      },
+      "ddim9": {
+        "mmd2": 0.10693243145942688,
+        "recall_distance": 0.1960260570049286,
+        "precision_distance": 0.04207420349121094,
+        "diversity": 0.39713746309280396,
+        "nn_label": 0.984375,
+        "unique": 64,
+        "face_counts": [
+          60,
+          244
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+function generate(c,s){let V=[],F=[],u=[0,1,2],a=u.map(i=>('Z5VJZK8ZYQOZC8ZZIK9<ZLZH3ZQ9Z9Z<ZZ649ZVMIZFZFZ<NZ7=,ZBIZH0ZZ;+ZMZK8NZ<ZULZ;AZF+Z9ZTPHZG1Z+BZ<TIZAZZ8Z>>Z:MEZZ@7ZQLFHZJ7ZZE.YZSVCZ-Z7Z5,Z00Z/6@;ZFZPE@Z,ZB9Z;Z40Z44KZL'.charCodeAt(c*3+i)-40)*(1+.23*Math.sin(++s*17))),b='04GH30*3@)0G 000 0-0H\\3H\\eHo8 040)00o*)o*o 0G0)K0)+))+oo+)o+o 0.07o8 0-0@]@ 090**3**ef*3f*e -00T@? .00T)8 0607]8**3**ef*3f*e HB0G,H0)@ Go0GB)GBo0+30+e *0@9oG*)0 0,0JTH 0,G@T0 G0G0)00]0 )000)0 0K0H,H ++H]+H7@0QT@ .00]3G]eGo8G ,00KQ0o,)o,o 0]84.0 0[G+]84,0 08@*0G*G0 0f04.34.e\\.3\\.e 0,0)T0/R)/Ro 0o0)/))/oo/)o/o 0,04S8=o@'.split(' ')['ABCBBDEFBGBHBIBJKBEBBBLMNBOBBPQRBSQBTUVBWBBBXYZ[B\\BBH]B'.charCodeAt(c)-65]
+for(let i=0;i<b.length;i+=3){let k=V.length
+for(let j=0;j<8;j++)V.push(u.map(h=>{let x=b.charCodeAt(i+h)-40;return((j>>h&1?x%9:x/9|0)/8-.5)*a[h]/Math.max(...a)}))
+'021123456576015054267273046062137175'.match(/.../g).map(t=>F.push([...t].map(x=>+x+k)))}
+return[V,F]}

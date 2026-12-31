@@ -1,0 +1,451 @@
+{
+  "version": "j1",
+  "sha256": "da17bb548f18c4fa78d6ac1b4d0ed28cb26b382bf039b1cab570a5da0132c0ec",
+  "faces": "local zero-based",
+  "axis": "+Y up",
+  "first_seed": 10000,
+  "stride": 10000,
+  "points": 0,
+  "shards": [
+    {
+      "label": 0,
+      "name": "Airplane",
+      "synset": "02691156",
+      "n": 4045,
+      "bytes": 190394,
+      "sha256": "3f0f5d2a8b8df405c3248f7bde676ac28f22ae29a25facf352ea510fcb4ff2cd"
+    },
+    {
+      "label": 1,
+      "name": "Bin",
+      "synset": "02747177",
+      "n": 343,
+      "bytes": 23123,
+      "sha256": "9c3a70c7111f264edc220073f7219dc129cc363a4c0ab9fa2a9f0a8933aad336"
+    },
+    {
+      "label": 2,
+      "name": "Bag",
+      "synset": "02773838",
+      "n": 83,
+      "bytes": 8086,
+      "sha256": "a1a7500d99f7e6f75bc658fa2a4f649be5336bfa970e6f3aeb400401cc359bf3"
+    },
+    {
+      "label": 3,
+      "name": "Basket",
+      "synset": "02801938",
+      "n": 113,
+      "bytes": 10078,
+      "sha256": "5c320134b63696aca61449f7a4854f9acfc3356e9cbf09be2df5d738558fc7e7"
+    },
+    {
+      "label": 4,
+      "name": "Bathtub",
+      "synset": "02808440",
+      "n": 856,
+      "bytes": 66072,
+      "sha256": "1db16974eecae3983c7b71a48e3e4d18810c357ef86d84a901b4e23a50f9f12b"
+    },
+    {
+      "label": 5,
+      "name": "Bed",
+      "synset": "02818832",
+      "n": 233,
+      "bytes": 17166,
+      "sha256": "65b47f187cc4b5d1753e43d2a8c8d07cbdd710691ddf7f277c9313c917ae2ee4"
+    },
+    {
+      "label": 6,
+      "name": "Bench",
+      "synset": "02828884",
+      "n": 1813,
+      "bytes": 125878,
+      "sha256": "fd995f2415f33832dfd54a31d1b2acd6fcba0d1bc7888bd9147677ceb032cd86"
+    },
+    {
+      "label": 7,
+      "name": "Birdhouse",
+      "synset": "02843684",
+      "n": 73,
+      "bytes": 7290,
+      "sha256": "18cbae5117dd4403daad794652daa7da00ce51f8ddd5aaa4d2517c6b8aa6504e"
+    },
+    {
+      "label": 8,
+      "name": "Bookshelf",
+      "synset": "02871439",
+      "n": 452,
+      "bytes": 13913,
+      "sha256": "bdb7e698764c3dc70b823e5235d2769e5d7aae1f36e96470dcb068218cb8ab49"
+    },
+    {
+      "label": 9,
+      "name": "Bottle",
+      "synset": "02876657",
+      "n": 498,
+      "bytes": 40461,
+      "sha256": "f5da95862f74f16860591cdc60b9da956f76bbbdd1e4038c2f2c4c92abc04b36"
+    },
+    {
+      "label": 10,
+      "name": "Bowl",
+      "synset": "02880940",
+      "n": 186,
+      "bytes": 15655,
+      "sha256": "34847873ccbd4fc45d664ff03c9de6d2aad86ca733ed1ba4257c5cca7d8fb3af"
+    },
+    {
+      "label": 11,
+      "name": "Bus",
+      "synset": "02924116",
+      "n": 939,
+      "bytes": 61443,
+      "sha256": "993cf3083e523d2f27fea943cb8bf0cf562ca6f89ee7408254f3306220333a0a"
+    },
+    {
+      "label": 12,
+      "name": "Cabinet",
+      "synset": "02933112",
+      "n": 1571,
+      "bytes": 43747,
+      "sha256": "1a8e2cbef9059c077f887135ebc0fc9aa23b7dbab2f99088924e56079bd9e682"
+    },
+    {
+      "label": 13,
+      "name": "Camera",
+      "synset": "02942699",
+      "n": 113,
+      "bytes": 9079,
+      "sha256": "a152719ffd4047ea39ea3fe128466e8816bca0006a64708eac19d76a8649e4ef"
+    },
+    {
+      "label": 14,
+      "name": "Can",
+      "synset": "02946921",
+      "n": 108,
+      "bytes": 7557,
+      "sha256": "3babbb0edd658813b0de1073ad840fd23bd66000f967a61fc64ec5f3e26f1bf0"
+    },
+    {
+      "label": 15,
+      "name": "Cap",
+      "synset": "02954340",
+      "n": 56,
+      "bytes": 4123,
+      "sha256": "841a237d49018a2ad1b5452671c468214a42cff51fdce1097747ace3ef37c6c2"
+    },
+    {
+      "label": 16,
+      "name": "Car",
+      "synset": "02958343",
+      "n": 3514,
+      "bytes": 259408,
+      "sha256": "4ad84833ad9836a8ca89f9a3ec9de3ea70a8345a50a8f309d90462ce7baecf71"
+    },
+    {
+      "label": 17,
+      "name": "Cellphone",
+      "synset": "02992529",
+      "n": 831,
+      "bytes": 55255,
+      "sha256": "75e7dd7b280b5c3322a13737f85a8e04cbd5bd6972232ac4c255e0aa50a6ac2a"
+    },
+    {
+      "label": 18,
+      "name": "Chair",
+      "synset": "03001627",
+      "n": 6778,
+      "bytes": 557369,
+      "sha256": "0b2423b6312582775a45766e5222fedfe64c94a9097bb93e871f56911c866075"
+    },
+    {
+      "label": 19,
+      "name": "Clock",
+      "synset": "03046257",
+      "n": 651,
+      "bytes": 27554,
+      "sha256": "fa7f5f313e00f229ac0bb8fc6d02ac630c9bcf3bc375240de1036b7b8286c857"
+    },
+    {
+      "label": 20,
+      "name": "Keyboard",
+      "synset": "03085013",
+      "n": 65,
+      "bytes": 6616,
+      "sha256": "ef78006c2b638777a7e94e3083ea16766ecf049b734ca4eccdadfd57fe204567"
+    },
+    {
+      "label": 21,
+      "name": "Dishwasher",
+      "synset": "03207941",
+      "n": 93,
+      "bytes": 6775,
+      "sha256": "40b498edcc137e3802cd6becc28c21af7738d4393aa26a288149b41988defba5"
+    },
+    {
+      "label": 22,
+      "name": "Display",
+      "synset": "03211117",
+      "n": 1093,
+      "bytes": 44980,
+      "sha256": "05532f3aba37331b194ec2909643ee38d4e8326bbedd86db19f55977f7093b6f"
+    },
+    {
+      "label": 23,
+      "name": "Headphones",
+      "synset": "03261776",
+      "n": 73,
+      "bytes": 5201,
+      "sha256": "6e0585f75be5df6a62ec5741d76c7530350aef33e082d3a7e983819b34fa5b1f"
+    },
+    {
+      "label": 24,
+      "name": "Faucet",
+      "synset": "03325088",
+      "n": 744,
+      "bytes": 44972,
+      "sha256": "21947a271a25f2ef8eb7590821e869a0fdf9f35a99df1895b05f03beed030a85"
+    },
+    {
+      "label": 25,
+      "name": "Files",
+      "synset": "03337140",
+      "n": 298,
+      "bytes": 9386,
+      "sha256": "aef7fd8ff91ffee71802853e48d582391a1b9527b36e01597e99e38196542875"
+    },
+    {
+      "label": 26,
+      "name": "Guitar",
+      "synset": "03467517",
+      "n": 797,
+      "bytes": 38390,
+      "sha256": "57b4e0b8b5f36afd77a7c250ddb11772349292c21f577cb054d23170ccc313d5"
+    },
+    {
+      "label": 27,
+      "name": "Helmet",
+      "synset": "03513137",
+      "n": 162,
+      "bytes": 9396,
+      "sha256": "47af977bb3d1e36a294304018ed6d64926079f38c3aea01fa24b26dce5c4c949"
+    },
+    {
+      "label": 28,
+      "name": "Jar",
+      "synset": "03593526",
+      "n": 596,
+      "bytes": 41609,
+      "sha256": "1550ecb821107e2dd0cf70752996e0a8b5d60a4a4b4d5d4536a38eae93dda504"
+    },
+    {
+      "label": 29,
+      "name": "Knife",
+      "synset": "03624134",
+      "n": 424,
+      "bytes": 34468,
+      "sha256": "6204a9c549b57932ded7d0a33d4ecb3c3a24ff1495085591a129ea0595dccf21"
+    },
+    {
+      "label": 30,
+      "name": "Lamp",
+      "synset": "03636649",
+      "n": 2318,
+      "bytes": 85250,
+      "sha256": "1b8552a4cff050395bf456da06131fde5917f3ef6ca7cd933c3077ce097be6aa"
+    },
+    {
+      "label": 31,
+      "name": "Laptop",
+      "synset": "03642806",
+      "n": 460,
+      "bytes": 22954,
+      "sha256": "d9ed55b6a3ae1fec9bf071de2ff53a8b3bc5c0ca3b39a294779c81314a652f35"
+    },
+    {
+      "label": 32,
+      "name": "Speaker",
+      "synset": "03691459",
+      "n": 1597,
+      "bytes": 43827,
+      "sha256": "8ff00110777dfc6f67137826d8b4ef1314d24dc2a9d5357b9b499bd4c22db075"
+    },
+    {
+      "label": 33,
+      "name": "Mailbox",
+      "synset": "03710193",
+      "n": 94,
+      "bytes": 8912,
+      "sha256": "a8d538f2d302bee3f2cdf0a43286a3b1d3abebe114e36c715abf74aa138937df"
+    },
+    {
+      "label": 34,
+      "name": "Microphone",
+      "synset": "03759954",
+      "n": 67,
+      "bytes": 6779,
+      "sha256": "e21e5fedb4b1902c39c36b0eb32696e4f9b19825b18ec968549cf4440bdcaa0c"
+    },
+    {
+      "label": 35,
+      "name": "Microwave",
+      "synset": "03761084",
+      "n": 152,
+      "bytes": 5520,
+      "sha256": "c36d1fd0cce8b48efe24a31273216e23ba5b3fc83489b0eee3c552b9f2402a69"
+    },
+    {
+      "label": 36,
+      "name": "Motorbike",
+      "synset": "03790512",
+      "n": 337,
+      "bytes": 16765,
+      "sha256": "9a60354ead93e9abeb3c1e4023c35e68993f53e97c9e196d923eefcc29e7ba4f"
+    },
+    {
+      "label": 37,
+      "name": "Mug",
+      "synset": "03797390",
+      "n": 214,
+      "bytes": 11417,
+      "sha256": "d1b112beb7953439352fcef5252d4aefab19452e7860316979740835914acda9"
+    },
+    {
+      "label": 38,
+      "name": "Piano",
+      "synset": "03928116",
+      "n": 239,
+      "bytes": 12839,
+      "sha256": "f960dd65a44b3450f0f92f84cfa0eebd3db17ee462c291de34627a598c2fa048"
+    },
+    {
+      "label": 39,
+      "name": "Pillow",
+      "synset": "03938244",
+      "n": 96,
+      "bytes": 9964,
+      "sha256": "2907276b685732e12f29ece8cc61165b685f47aae2f9c3268b4eb26a4677898d"
+    },
+    {
+      "label": 40,
+      "name": "Pistol",
+      "synset": "03948459",
+      "n": 307,
+      "bytes": 16208,
+      "sha256": "35a53d5ed5ab3575627e7fcec004506bbea3ddd02a50bbee3199aa3b9b4d6b10"
+    },
+    {
+      "label": 41,
+      "name": "PlantPot",
+      "synset": "03991062",
+      "n": 602,
+      "bytes": 46180,
+      "sha256": "e22994d1126bac16b1e33e9786e9b2e37ed2d405286ce43ee74aabfd31e179ec"
+    },
+    {
+      "label": 42,
+      "name": "Printer",
+      "synset": "04004475",
+      "n": 166,
+      "bytes": 7998,
+      "sha256": "55cfe81e38a3670fb43a40c4b97f58e7f6e3ed532df07e1fa5f32ea435a5d76a"
+    },
+    {
+      "label": 43,
+      "name": "Remote",
+      "synset": "04074963",
+      "n": 66,
+      "bytes": 5834,
+      "sha256": "a10582e7834bf1c35465d15632fd72e53688e235f4556d57c2a231d0dae189e6"
+    },
+    {
+      "label": 44,
+      "name": "Rifle",
+      "synset": "04090263",
+      "n": 2373,
+      "bytes": 107075,
+      "sha256": "18b866341d4d98d6d259825ecadf3f19c8b983b6ee05af1107a9ecc5cf3aa19e"
+    },
+    {
+      "label": 45,
+      "name": "Rocket",
+      "synset": "04099429",
+      "n": 85,
+      "bytes": 6961,
+      "sha256": "96b9b9d2c6d08bd64876a7d22e99f7fe00df099159e38ef4a6912ce0fe2f79e7"
+    },
+    {
+      "label": 46,
+      "name": "Skateboard",
+      "synset": "04225987",
+      "n": 152,
+      "bytes": 9090,
+      "sha256": "ee1288ee88f5696b0dcca39cf98bac2811c786db048ece68e9b5450fe8f489a9"
+    },
+    {
+      "label": 47,
+      "name": "Sofa",
+      "synset": "04256520",
+      "n": 3173,
+      "bytes": 262856,
+      "sha256": "9ce436c6abefd5e47cf7411adb6d14124de46298f6905fa10200ca0b891df031"
+    },
+    {
+      "label": 48,
+      "name": "Stove",
+      "synset": "04330267",
+      "n": 218,
+      "bytes": 15845,
+      "sha256": "9b5bb165dbca516b8aa8eb067df30ec8a98f63dd8323f215e0c97594f63da0a0"
+    },
+    {
+      "label": 49,
+      "name": "Table",
+      "synset": "04379243",
+      "n": 8436,
+      "bytes": 424698,
+      "sha256": "10639ed2f508dc382d0729e855bd48330ad0f820ab324c6694395e1c3e39f8b0"
+    },
+    {
+      "label": 50,
+      "name": "Telephone",
+      "synset": "04401088",
+      "n": 1089,
+      "bytes": 71785,
+      "sha256": "2b542043d9faab9f56e6cd7e5511dd999a18c9c6c94f1bd0721c05e90dc7426d"
+    },
+    {
+      "label": 51,
+      "name": "Tower",
+      "synset": "04460130",
+      "n": 133,
+      "bytes": 6399,
+      "sha256": "371b53adaa909477d48fceb4759f15424dfcb9b7a52b943b18db82c135d2fe2e"
+    },
+    {
+      "label": 52,
+      "name": "Train",
+      "synset": "04468005",
+      "n": 389,
+      "bytes": 30355,
+      "sha256": "8a0ff8598ab16d02bc2621a1ecea3a4a7ae4876519316de7d15a474bdcf75926"
+    },
+    {
+      "label": 53,
+      "name": "Boat",
+      "synset": "04530566",
+      "n": 1939,
+      "bytes": 89889,
+      "sha256": "ba6c8469786403f3a41d8c082e2c81554706f760c74bcf1b8802f695d8cfc1c6"
+    },
+    {
+      "label": 54,
+      "name": "Washer",
+      "synset": "04554684",
+      "n": 169,
+      "bytes": 11084,
+      "sha256": "97896e16958655773b76aa023f556e2df7866a756815b4726f76d58e7a8a9754"
+    }
+  ]
+}

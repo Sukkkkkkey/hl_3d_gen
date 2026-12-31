@@ -1,0 +1,77 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Mini3D R1</title>
+<style>
+body{background:#f2f2ec;color:#193349;text-align:center;font:13px monospace;margin:4vh auto}
+canvas{display:block;width:min(90vw,62vh);margin:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 25px 14px #28466926)}
+select,button,a,#Q{font:inherit;color:inherit;padding:8px;border:1px solid #b3beba;border-radius:8px;background:#fff;cursor:pointer}
+button{background:#e34b24;color:white;border-color:transparent}
+#Q{width:62px}
+b{font:bold 23px Arial;letter-spacing:-1px}
+#T{width:min(50vw,272px);vertical-align:middle;accent-color:#e34b24}
+</style>
+<b>Mini3D / 55</b> &nbsp; / &nbsp; R1 &middot; ShapeNetCore &nbsp; 4191 B
+<canvas width=640 height=640 id=C></canvas>
+<select id=S title=Class aria-label=Class onchange=run()></select>
+<input id=Q type=number value=399 step=1 title=Seed aria-label=Seed onchange=run()>
+<button onclick="Q.stepUp();run()">Next</button>
+<a id=L>OBJ &darr;</a>
+<p><button id=spin onclick="turn()">Orbit</button>
+<p id=R></p><small>Procedural JS &middot; 55 classes &middot; 952 B model</small>
+<script>
+const classes='Airplane Bin Bag Basket Bathtub Bed Bench Birdhouse Bookshelf Bottle Bowl Bus Cabinet Camera Can Cap Car Cellphone Chair Clock Keyboard Dishwasher Display Headphones Faucet Files Guitar Helmet Jar Knife Lamp Laptop Speaker Mailbox Microphone Microwave Motorbike Mug Piano Pillow Pistol PlantPot Printer Remote Rifle Rocket Skateboard Sofa Stove Table Telephone Tower Train Boat Washer'.split(' ');
+const {cos,sin,min,max}=Math
+function generate(c,s){let V=[],F=[],M=Math,q=c*(7),r=()=>M.exp(g(6)*(s=M.imul(s^s>>>16,1597334677))/2.15e11),t=3*((s>>>0)%2),g=i=>"%?V#RL3J9(H((/O7K5J%;4Z%8Y#;9D%=<%:&:'#N$>='39''7IP'J<9;NR'6X%BM4LJ[:4#..7/.6)7#+I%17Y'K>'C7;%72G@J:(HI(/$RL6+:2'*:'+Q/R0&R1'@H(%J[645W'MM%QC*$@4QDI0'H(%/7A/5N%D5I:N4G:HRH&<-IM.'H(%BV3LVSA6$+@$.M/I1(LM&6PPLPZ&NIS9OG%F6)%73K7I0#72#CIR&O@3=P.'J[.B70'7S#1+CU+CL/GCG$+M/6QG$38H<6?#,?6-Q4,E(5#%(J:(>:(%#&%:Q0'R3&?0H4-9HA,SH.#'9*F3'QF9;/%;TK7I0%5%#I:+36K':R0&R0'BL+%OFK@-8L+G#9,PL'NGBIO%H('1".charCodeAt(q+i)-35,a=g(t)*57+g(t+1),h=g(t+2),n=4+4*(h%2),d=[0,a&31,a>>5&31].map(x=>M.exp(-.114*x)*r())
+for(let j=0;j<3;j++)for(let i=0;i<n;i++){
+let t=(i+.5)*(2*M.PI)/n,o=j*n+i,k=o-i+(i+1)%n,l=(1-.44*([h/6,0,h/18][j]%3|0))/2/M.cos(M.PI/n),p=[j/2-.5,l*M.cos(t),l*M.sin(t)]
+V.push(d.map((_,u)=>p[(u+(h/2|0))%3]*d[(u+(a>>10))%3]/M.max(...d)))
+if(j)F.push([o-n,k-n,k],[o-n,k,o])
+if(i>1&&j!=1)F.push(j?[o-i,o-1,o]:[0,o,o-1])}
+return[V,F]}
+function obj([V,F]){
+  return V.map(p=>'v '+p.join(' ')).concat(F.map(p=>'f '+p.map(i=>i+1).join(' '))).join('\n')+'\n'
+}
+
+function paint(g,N,[V,F],a,b){
+let I=g.createImageData(N,N),Z=new Float32Array(N*N).fill(-1e6),d=N*.45/max(...V.map(p=>Math.hypot(...p)))
+let P=V.map(([x,y,z])=>{
+let r=x*sin(a)+z*cos(a)
+return [N/2+d*(x*cos(a)-z*sin(a)),N/2+d*(r*sin(b)-y*cos(b)),d*(y*sin(b)+r*cos(b))]
+})
+for(let [i,j,k]of F){
+let [x,y,z]=P[i],[u,v,w]=P[j],[l,m,n]=P[k]
+u-=x;v-=y;w-=z;l-=x;m-=y;n-=z
+let D=u*m-v*l
+if(D>=0)continue
+let A=(w*m-v*n)/D,B=(u*n-w*l)/D,H=(.55*A+.8*B+.52)/Math.hypot(A,B,1)*.48+.51
+for(let Y=max(0,y+min(0,v,m)|0);Y<=min(N-1,y+max(0,v,m));Y++)
+for(let X=max(0,x+min(0,u,l)|0);X<=min(N-1,x+max(0,u,l));X++){
+let p=X-x,q=Y-y,U=(p*m-q*l)/D,W=(u*q-v*p)/D,t=Y*N+X,h=z+p*A+q*B
+if(U>=0&&W>=0&&U+W<=1&&h>Z[t]){
+Z[t]=h
+I.data.set([15+H*160,38+H*184,64+H*181,255],4*t)
+}
+}
+}
+g.putImageData(I,0,0)
+}
+
+let a=.65,b=.47,M,timer
+function turn(){
+ if(timer){clearInterval(timer);timer=null;spin.textContent='Orbit'}
+ else{timer=setInterval(()=>{a+=.025;draw()},40);spin.textContent='Stop'}
+}
+classes.forEach(c=>S.add(new Option(c)))
+function draw(){paint(C.getContext('2d'),640,M,a,b)}
+function run(){
+let seed=Q.value>>>0
+Q.value=seed
+M=generate(S.selectedIndex,seed)
+draw()
+R.textContent=M[1].length+' faces  /  Drag to orbit'
+L.download=S.value+'-'+seed+'.obj'
+L.href='data:text/plain,'+encodeURIComponent(obj(M))
+}
+C.ondblclick=()=>{a=.65;b=.47;draw()}
+C.onpointerdown=e=>{if(timer)turn();C.setPointerCapture(e.pointerId)}
+C.onpointermove=e=>{if(C.hasPointerCapture(e.pointerId)){a+=e.movementX/99;b+=e.movementY/99;draw()}}
+run()
+</script>

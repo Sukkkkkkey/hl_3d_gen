@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini3D · ShapeNet 生成实验</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f2ec;color:#193349;font:15px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;background:#193349;color:white;padding:14px 3vw}
+strong{font:700 21px ui-monospace,monospace;letter-spacing:-1px}
+strong::before{content:"";display:inline-block;width:13px;height:13px;background:#ff7146;transform:rotate(30deg);margin-right:10px}
+select{background:#fff;color:#193349;border:0;border-radius:5px;font:inherit;padding:7px;max-width:100%}
+header a{color:#fff;margin-left:auto;font-size:14px;text-underline-offset:4px}
+iframe{width:100%;border:0;flex:1}
+footer{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;padding:10px 3vw;border-top:1px solid #c6ccc9;color:#445b69;font-size:13px}
+@media(max-width:650px){select{order:3;flex-basis:100%}footer span+span{display:none}}
+</style>
+<header>
+<strong>Mini3D</strong>
+<select id="demo" aria-label="选择实验">
+<optgroup label="Micro · 字节预算">
+<option value="micro/series.html">同一作者 · B1 / B2 / B4</option>
+<option value="micro/trio.html">开发集选出的三档 · J1 / J2 / B4</option>
+<option value="micro/compare.html">18 个程序 · 下载 JS 或 OBJ</option>
+<option value="micro/j1.html">J1 · 995 B 生成器</option>
+<option value="micro/b2.html">B2 · 1,908 B 生成器</option>
+</optgroup>
+<optgroup label="Structure · 部件搜索">
+<option value="structure/compare.html">四种部件方案</option>
+<option value="structure/parts.html">Parts · 两轮部件编辑</option>
+<option value="structure/guard.html">Guard · 结构约束</option>
+<option value="structure/snap.html">Snap · 事后修补</option>
+</optgroup>
+<optgroup label="Arena · 自动变异">
+<option value="arena/compare.html">八个程序同步对比</option>
+<option value="arena/a3.html">A3 · 三轮变异</option>
+<option value="arena/b2.html">B2 · 两轮变异</option>
+</optgroup>
+<optgroup label="V3+ · 规则与独立设计">
+<option value="refine/plus.html">V3+ · 共享几何规则</option>
+<option value="refine/candidate.html">Agent · 独立设计</option>
+<option value="refine/detail.html">Agent+ · 事后修补</option>
+</optgroup>
+<optgroup label="V1 – V3 · 从扩散到程序">
+<option value="full55/v3.html">V3 · 55 类纯代码</option>
+<option value="full55/v2.html">V2 · 55 类扩散</option>
+<option value="mini3d.html">V1 · 16 类扩散</option>
+</optgroup>
+</select>
+<a id="open" target="_blank" rel="noopener" href="micro/series.html">单独打开 ↗</a>
+</header>
+<iframe id="view" title="Mini3D 模型演示" src="micro/series.html"></iframe>
+<footer><span>拖动旋转 · 双击复位 · Next 换样 · OBJ 导出网格</span><span>离线实验集　/　页面标注大小仅计对应单文件</span></footer>
+<script>
+const demo=document.getElementById("demo"), view=document.getElementById("view");
+function load(){
+  document.getElementById("open").href=demo.value;
+  view.src=demo.value;
+  view.title=demo.selectedOptions[0].text;
+}
+demo.onchange=load;
+if (view.getAttribute("src")!==demo.value) load();
+</script>
+</html>
